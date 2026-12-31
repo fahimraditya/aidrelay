@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
-  Clock,
   Copy,
   Download,
   FileText,
@@ -20,7 +21,6 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-  Sparkles,
   Split,
   Trash2,
   Upload,
@@ -61,7 +61,7 @@ import {
 const TriageMap = dynamic(() => import("./TriageMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center rounded-[22px] border border-line bg-[#e9e4d8] text-sm text-muted">
+    <div className="flex h-full w-full items-center justify-center rounded-[4px] border border-line-strong bg-[#e6dfd0] text-sm text-muted">
       <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading map…
     </div>
   ),
@@ -90,6 +90,39 @@ function sortCases(cases: ClusterCase[], meta: Record<string, CaseMeta>) {
   return [...cases].sort((a, b) => weight(b) - weight(a) || b.priority.score - a.priority.score || b.mergedCount - a.mergedCount);
 }
 
+/**
+ * Opens a native <dialog> modally. The browser handles inertness, Esc, focus
+ * return and (where `closedby` is supported) light dismiss; the pointer
+ * fallback covers browsers without `closedby`.
+ */
+function useModalDialog() {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+
+    const outside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    const onDown = (e: PointerEvent) => { pressedOutside = outside(e); };
+    const onUp = (e: PointerEvent) => { if (pressedOutside && outside(e)) dialog.close(); };
+    dialog.addEventListener("pointerdown", onDown);
+    dialog.addEventListener("pointerup", onUp);
+    return () => {
+      dialog.removeEventListener("pointerdown", onDown);
+      dialog.removeEventListener("pointerup", onUp);
+    };
+  }, []);
+
+  return ref;
+}
+
 export default function Workspace() {
   const [stage, setStage] = useState<Stage>("input");
   const [raw, setRaw] = useState("");
@@ -111,6 +144,15 @@ export default function Workspace() {
   const [manualOpen, setManualOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const backupRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(() => {
+    if (stage !== "results") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cards = rootRef.current?.querySelectorAll("[data-case-card]");
+    if (!cards?.length) return;
+    gsap.from(cards, { y: 12, autoAlpha: 0, duration: 0.35, stagger: 0.03, ease: "power2.out" });
+  }, { scope: rootRef, dependencies: [stage], revertOnUpdate: true });
 
   useEffect(() => {
     let alive = true;
@@ -370,7 +412,7 @@ export default function Workspace() {
   const hasReports = ws.reports.length > 0;
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       {stage === "input" && (
         <InputStage
           raw={raw}
@@ -399,53 +441,50 @@ export default function Workspace() {
       )}
 
       {stage === "results" && (
-        <div className="space-y-4">
-          <div className="flex flex-col gap-4 rounded-[26px] border border-line bg-paper p-5 shadow-[0_18px_50px_-30px_rgba(21,35,31,0.45)] sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="overflow-hidden rounded-[6px] border border-line-strong bg-paper">
+          <div className="border-b border-line-strong p-5 sm:p-6">
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-cream px-3 py-1 text-[11px] font-bold tracking-wide text-muted uppercase">
-                    <Sparkles className="h-3.5 w-3.5 text-forest" /> Triage workspace
-                  </span>
-                  {source && (
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
-                        isRulesOnly ? "border-[#ecd2a0] bg-[#fbf0da] text-[#8a5a12]" : "border-[#b1d8cd] bg-[#e2f0ec] text-[#1d6557]"
-                      }`}
-                    >
-                      <span className={`h-1.5 w-1.5 rounded-full ${isRulesOnly ? "bg-amber" : "bg-forest"}`} />
-                      {SOURCE_LABELS[source]}
-                    </span>
-                  )}
-                </div>
-                <h3 className="mt-2 font-display text-3xl leading-tight text-ink sm:text-4xl">Your aid queue, sorted by who needs help first.</h3>
+                <p className="kicker">Triage workspace</p>
+                <h3 className="mt-2 max-w-2xl font-display text-[clamp(1.9rem,3.2vw,2.9rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-ink">
+                  Your aid queue, sorted by who needs help first.
+                </h3>
+                {source && (
+                  <p className="mt-3 inline-flex items-center gap-2 text-[12px] font-medium text-muted">
+                    <span className={`h-2 w-2 rounded-full ${isRulesOnly ? "bg-amber" : "bg-forest"}`} aria-hidden="true" />
+                    {SOURCE_LABELS[source]}
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={startNewChat} className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-2 text-sm font-bold text-ink transition hover:border-forest/40 hover:bg-white">
-                  <Plus className="h-4 w-4" /> New chat
+                <button type="button" onClick={startNewChat} className="btn btn-outline px-3 text-[13px]">
+                  <Plus className="h-4 w-4" aria-hidden="true" /> New chat
                 </button>
-                <button type="button" onClick={() => setManualOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-2 text-sm font-bold text-ink transition hover:border-forest/40 hover:bg-white">
-                  <FileText className="h-4 w-4" /> Add manually
+                <button type="button" onClick={() => setManualOpen(true)} className="btn btn-outline px-3 text-[13px]">
+                  <FileText className="h-4 w-4" aria-hidden="true" /> Add manually
                 </button>
-                <button type="button" onClick={() => setExportOpen(true)} disabled={!cases.length} className="inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2 text-sm font-bold text-white transition hover:bg-forest-deep disabled:opacity-40">
-                  <Copy className="h-4 w-4" /> Export to WhatsApp
+                <button type="button" onClick={() => setExportOpen(true)} disabled={!cases.length} className="btn btn-primary px-3 text-[13px]">
+                  <Copy className="h-4 w-4" aria-hidden="true" /> Export to WhatsApp
                 </button>
-                <button type="button" onClick={exportBackup} title="Download JSON backup" aria-label="Download JSON backup" className="inline-flex items-center justify-center rounded-full border border-line bg-cream p-2.5 text-muted transition hover:border-forest/40 hover:text-forest">
-                  <Download className="h-4 w-4" />
+                <span className="mx-1 hidden h-6 w-px bg-line-strong sm:block" aria-hidden="true" />
+                <button type="button" onClick={exportBackup} title="Download JSON backup" aria-label="Download JSON backup" className="btn-icon">
+                  <Download className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => backupRef.current?.click()} title="Restore from JSON backup" aria-label="Restore from JSON backup" className="inline-flex items-center justify-center rounded-full border border-line bg-cream p-2.5 text-muted transition hover:border-forest/40 hover:text-forest">
-                  <Upload className="h-4 w-4" />
+                <button type="button" onClick={() => backupRef.current?.click()} title="Restore from JSON backup" aria-label="Restore from JSON backup" className="btn-icon">
+                  <Upload className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <input ref={backupRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { void importBackup(e.target.files?.[0]); e.target.value = ""; }} />
-                <button type="button" onClick={resetWorkspace} title="Clear workspace" aria-label="Clear workspace" className="inline-flex items-center justify-center rounded-full border border-line bg-cream p-2.5 text-muted transition hover:border-clay/40 hover:text-clay">
-                  <RotateCcw className="h-4 w-4" />
+                <button type="button" onClick={resetWorkspace} title="Clear workspace" aria-label="Clear workspace" className="btn-icon hover:border-clay hover:text-clay">
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
+          </div>
 
+          <div className="p-4 sm:p-5 lg:p-6">
             {note && (
-              <div className="flex items-start gap-2 rounded-2xl border border-[#ecd2a0] bg-[#fbf6e9] px-4 py-3 text-xs leading-relaxed text-[#74511a]">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="mb-5 flex items-start gap-2 border-l-2 border-amber bg-[#f6ecd9] px-4 py-3 text-xs leading-relaxed text-[#65470f]">
+                <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   <strong className="font-bold">Rules fallback.</strong> {note.replace(/\.$/, "")}. Redaction still runs first, and the queue below is usable — retry the same chat when AI extraction is available.
                 </span>
@@ -453,42 +492,45 @@ export default function Workspace() {
             )}
 
             {!hasReports ? (
-              <div className="rounded-2xl border border-dashed border-line bg-cream/60 px-5 py-10 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-forest shadow-sm">
-                  <FileText className="h-5 w-5" />
-                </div>
-                <p className="mt-3 font-display text-2xl">No actionable requests yet.</p>
-                <p className="mx-auto mt-1 max-w-md text-sm text-muted">This chat may only contain announcements or coordination. Try another chat, or add a report you received by phone.</p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  <button type="button" onClick={startNewChat} className="rounded-full bg-forest px-4 py-2 text-sm font-bold text-white hover:bg-forest-deep">Try another chat</button>
-                  <button type="button" onClick={() => setManualOpen(true)} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-bold text-ink hover:border-forest/40">Add manually</button>
+              <div className="flex flex-col items-center px-4 py-16 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-[4px] border border-line-strong text-forest">
+                  <FileText className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="mt-4 font-display text-2xl font-bold tracking-[-0.02em]">No actionable requests yet.</p>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">This chat may only contain announcements or coordination. Try another chat, or add a report you received by phone.</p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  <button type="button" onClick={startNewChat} className="btn btn-primary">Try another chat</button>
+                  <button type="button" onClick={() => setManualOpen(true)} className="btn btn-outline">Add manually</button>
                 </div>
               </div>
             ) : (
               <>
                 <StatsRow cases={cases} metaFor={metaFor} />
-                <div className="flex flex-col gap-3 rounded-2xl border border-line bg-cream/60 p-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="relative w-full lg:max-w-xs">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
+
+                <div className="mt-5 flex flex-col gap-3 border-b border-line-strong pb-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="relative w-full lg:max-w-[280px]">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
                     <input
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Search needs, place, summary…"
                       aria-label="Search cases"
-                      className="w-full rounded-full border border-line bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted/70"
+                      className="field h-11 py-2 pr-3 pl-9"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex rounded-full border border-line bg-white p-1" role="group" aria-label="Filter by priority">
+                    <div className="inline-flex rounded-[4px] border border-line-strong bg-paper p-0.5" role="group" aria-label="Filter by priority">
                       {(["all", "P1", "P2", "P3"] as const).map((b) => (
                         <button
                           key={b}
                           type="button"
                           onClick={() => setBandFilter(b)}
                           aria-pressed={bandFilter === b}
-                          className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${bandFilter === b ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+                          className={`min-h-10 rounded-[3px] px-2.5 font-display text-[11px] font-bold tracking-[0.05em] uppercase transition-colors sm:px-3 ${
+                            bandFilter === b ? "bg-ink text-paper" : "text-muted hover:bg-paper-2 hover:text-ink"
+                          }`}
                         >
-                          {b === "all" ? "All priorities" : `${b} · ${BAND_LABELS[b]}`}
+                          {b === "all" ? "All" : `${b} · ${BAND_LABELS[b]}`}
                         </button>
                       ))}
                     </div>
@@ -496,23 +538,25 @@ export default function Workspace() {
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value as "all" | Status)}
                       aria-label="Filter by status"
-                      className="rounded-full border border-line bg-white px-3 py-2 text-xs font-bold text-ink"
+                      className="h-11 rounded-[4px] border border-line-strong bg-paper px-2.5 font-display text-[11px] font-bold tracking-[0.05em] text-ink uppercase"
                     >
                       <option value="all">All statuses</option>
                       {(["new", "assigned", "done"] as const).map((s) => (
                         <option key={s} value={s}>{STATUS_LABELS[s]}</option>
                       ))}
                     </select>
-                    <span className="text-xs font-semibold text-muted">{filtered.length} of {cases.length}</span>
+                    <span className="num px-1 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+                      {filtered.length} of {cases.length}
+                    </span>
                   </div>
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,350px)_minmax(0,1fr)_minmax(0,390px)]">
-                  <div className="scroll-thin order-1 max-h-[430px] space-y-2.5 overflow-y-auto pr-1 lg:row-span-2 lg:max-h-[660px] xl:row-span-1 xl:max-h-[700px]">
+                <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)_minmax(0,400px)]">
+                  <div className="scroll-thin order-1 max-h-[460px] space-y-2 overflow-y-auto pr-1 lg:row-span-2 lg:max-h-[760px] xl:row-span-1 xl:max-h-[760px]">
                     {filtered.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-line bg-cream/50 px-4 py-8 text-center text-sm text-muted">
+                      <div className="border border-dashed border-line-strong px-4 py-10 text-center text-sm text-muted">
                         No cases match these filters.
-                        <button type="button" onClick={() => { setBandFilter("all"); setStatusFilter("all"); setQuery(""); }} className="mt-2 block w-full font-bold text-forest underline underline-offset-2">Clear filters</button>
+                        <button type="button" onClick={() => { setBandFilter("all"); setStatusFilter("all"); setQuery(""); }} className="mt-2 block w-full font-semibold text-forest underline underline-offset-2">Clear filters</button>
                       </div>
                     ) : (
                       filtered.map((c) => (
@@ -521,7 +565,7 @@ export default function Workspace() {
                     )}
                   </div>
 
-                  <div className="order-2 h-[390px] min-h-[320px] sm:h-[440px] xl:order-2 xl:h-[700px]">
+                  <div className="order-2 h-[400px] min-h-[320px] sm:h-[460px] xl:order-2 xl:h-[760px]">
                     <TriageMap cases={filtered} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
                   </div>
 
@@ -540,7 +584,7 @@ export default function Workspace() {
                         onDelete={() => deleteCase(selected)}
                       />
                     ) : (
-                      <div className="flex h-full min-h-[220px] items-center justify-center rounded-[22px] border border-dashed border-line bg-cream/50 p-6 text-center text-sm text-muted">
+                      <div className="flex h-full min-h-[220px] items-center justify-center rounded-[4px] border border-dashed border-line-strong p-6 text-center text-sm text-muted">
                         Select a case to see its priority breakdown and source messages.
                       </div>
                     )}
@@ -553,14 +597,14 @@ export default function Workspace() {
       )}
 
       {loading && (
-        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/45 p-4 backdrop-blur-sm" role="alert" aria-live="assertive">
-          <div className="w-full max-w-sm rounded-[26px] border border-white/20 bg-paper p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-forest text-white">
-              <Loader2 className="h-5 w-5 animate-spin" />
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-ink/60 p-4" role="alert" aria-live="assertive">
+          <div className="w-full max-w-sm rounded-[6px] border border-line-strong bg-paper p-6 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[4px] bg-forest text-white">
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
             </div>
-            <p className="mt-4 font-display text-2xl">Triage in progress</p>
+            <p className="mt-4 font-display text-2xl font-bold tracking-[-0.02em]">Triage in progress</p>
             <p className="mt-1 text-sm leading-relaxed text-muted">{loadingLabel}</p>
-            <p className="mt-3 text-[11px] font-semibold text-muted">Only the redacted text is being processed. Keep this tab open.</p>
+            <p className="mt-3 text-[11px] font-medium text-muted">Only the redacted text is being processed. Keep this tab open.</p>
           </div>
         </div>
       )}
@@ -569,7 +613,7 @@ export default function Workspace() {
       {manualOpen && <ManualReportModal onClose={() => setManualOpen(false)} onAdd={addManualReport} />}
 
       {toast && (
-        <div className="fixed bottom-5 left-1/2 z-[1300] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl bg-ink px-4 py-3 text-center text-sm font-semibold text-white shadow-2xl" role="status">
+        <div className="fixed bottom-5 left-1/2 z-[1300] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-[4px] border border-white/10 bg-ink px-4 py-3 text-center text-sm font-semibold text-paper shadow-xl" role="status">
           {toast}
         </div>
       )}
@@ -597,16 +641,16 @@ function InputStage({
   onManual: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-[28px] border border-line bg-paper shadow-[0_24px_70px_-38px_rgba(21,35,31,0.55)]">
+    <div className="overflow-hidden rounded-[6px] border border-line-strong bg-paper">
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="p-5 sm:p-7">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold tracking-[0.16em] text-forest uppercase">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-forest text-[11px] text-white">1</span>
-            Paste the chat
-          </div>
-          <h3 className="mt-3 font-display text-3xl leading-[1.05] text-ink sm:text-[2.5rem]">Give AidRelay the group chat you are drowning in.</h3>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-            Copy a WhatsApp conversation or upload an exported <code className="rounded bg-cream px-1.5 py-0.5 text-xs">.txt</code>. Timestamps are read when present. Nothing is sent anywhere until you have reviewed the redactions.
+        <div className="p-5 sm:p-7 lg:p-9">
+          <p className="kicker">01 / Paste the chat</p>
+          <h3 className="mt-3 max-w-xl font-display text-[clamp(1.9rem,3vw,2.8rem)] leading-[0.96] font-extrabold tracking-[-0.04em] text-ink">
+            Give AidRelay the group chat you are drowning in.
+          </h3>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
+            Copy a WhatsApp conversation or upload an exported{" "}
+            <code className="rounded-[2px] bg-paper-2 px-1.5 py-0.5 font-mono text-xs text-ink">.txt</code>. Timestamps are read when present. Nothing is sent anywhere until you have reviewed the redactions.
           </p>
 
           <label htmlFor="wa-chat" className="sr-only">WhatsApp chat</label>
@@ -615,19 +659,19 @@ function InputStage({
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
             placeholder={"[31/12/26, 07.12] Warga: Mohon bantu, nenek saya sakit dan butuh obat. Kami di Kelapa Dua…\n\nPaste the messy version — forwards, greetings, duplicates and all."}
-            className="scroll-thin mt-5 h-64 w-full resize-y rounded-2xl border border-line bg-white p-4 text-base leading-relaxed text-ink shadow-inner placeholder:text-muted/55 sm:h-72"
+            className="scroll-thin field mt-5 h-64 resize-y p-4 text-base leading-relaxed sm:h-72"
           />
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-2.5 text-sm font-bold text-ink transition hover:border-forest/40 hover:bg-white">
-              <Upload className="h-4 w-4" /> Upload .txt
+            <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-outline">
+              <Upload className="h-4 w-4" aria-hidden="true" /> Upload .txt
             </button>
             <input ref={fileRef} type="file" accept=".txt,text/plain" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-            <button type="button" onClick={onSample} className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-2.5 text-sm font-bold text-ink transition hover:border-forest/40 hover:bg-white">
-              <FileText className="h-4 w-4" /> Load sample chat
+            <button type="button" onClick={onSample} className="btn btn-outline">
+              <FileText className="h-4 w-4" aria-hidden="true" /> Load sample chat
             </button>
-            <button type="button" onClick={onPrepare} disabled={!raw.trim()} className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-white transition hover:bg-forest disabled:cursor-not-allowed disabled:opacity-35">
-              Preview &amp; redact <ArrowRight className="h-4 w-4" />
+            <button type="button" onClick={onPrepare} disabled={!raw.trim()} className="btn btn-primary sm:ml-auto">
+              Preview &amp; redact <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
           <p className="mt-3 text-xs text-muted">
@@ -635,9 +679,9 @@ function InputStage({
           </p>
         </div>
 
-        <aside className="flex flex-col justify-between gap-6 border-t border-line bg-[#efe8da] p-5 sm:p-7 lg:border-t-0 lg:border-l">
+        <aside className="flex flex-col justify-between gap-6 border-t border-line-strong bg-paper-2/70 p-5 sm:p-7 lg:border-t-0 lg:border-l">
           <div>
-            <p className="text-[11px] font-bold tracking-[0.16em] text-muted uppercase">What will happen</p>
+            <p className="font-display text-[11px] font-bold tracking-[0.16em] text-muted uppercase">What will happen</p>
             <ol className="mt-4 space-y-4">
               {[
                 ["Redact in your browser", "Phone numbers, NIK/KK, house numbers and names are replaced with tokens before anything leaves the page."],
@@ -645,24 +689,24 @@ function InputStage({
                 ["Get a sorted aid queue", "Actionable requests become cases, duplicates merge, and a transparent score puts the most urgent first."],
               ].map(([title, body], i) => (
                 <li key={title} className="flex gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-forest/25 bg-paper font-display text-lg text-forest">{i + 1}</span>
+                  <span className="num w-5 shrink-0 font-display text-[13px] font-bold text-forest">0{i + 1}</span>
                   <div>
-                    <p className="text-sm font-bold text-ink">{title}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-muted">{body}</p>
+                    <p className="text-sm font-semibold text-ink">{title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted">{body}</p>
                   </div>
                 </li>
               ))}
             </ol>
           </div>
-          <div className="rounded-2xl border border-forest/15 bg-paper/80 p-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-forest">
-              <ShieldCheck className="h-4 w-4" /> Try it with the sample chat
+          <div className="border-t border-ink/20 pt-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <ShieldCheck className="h-4 w-4 text-forest" aria-hidden="true" /> Try it with the sample chat
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted">
+            <p className="mt-2 text-xs leading-relaxed text-muted">
               50 synthetic Indonesian messages from a flood WhatsApp group: urgent rescues, duplicates, announcements, and fake PII to test redaction.
             </p>
-            <button type="button" onClick={onManual} className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-forest underline underline-offset-4 hover:text-forest-deep">
-              <UserPlus className="h-3.5 w-3.5" /> Or add a phone report manually
+            <button type="button" onClick={onManual} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-forest underline underline-offset-4 hover:text-forest-deep">
+              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Or add a phone report manually
             </button>
           </div>
         </aside>
@@ -678,7 +722,7 @@ function MaskedText({ text, onMask }: { text: string; onMask: (word: string) => 
       {parts.map((part, i) => {
         if (/^\[[A-Z_]+\]$/.test(part)) {
           return (
-            <mark key={i} className="mx-0.5 rounded-md border border-[#b1d8cd] bg-[#e2f0ec] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#1d6557]">
+            <mark key={i} className="mx-0.5 rounded-[2px] border border-[#a9c9bd] bg-[#dbe9e2] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#175044]">
               {part}
             </mark>
           );
@@ -693,7 +737,7 @@ function MaskedText({ text, onMask }: { text: string; onMask: (word: string) => 
               type="button"
               onClick={() => onMask(clean)}
               title="Click to mask this word"
-              className="-mx-0.5 rounded px-0.5 transition-colors hover:bg-[#fbe6df] hover:text-[#a3361c]"
+              className="-mx-0.5 rounded-[2px] px-0.5 transition-colors hover:bg-[#f6e1d9] hover:text-[#9a3215]"
             >
               {word}
             </button>
@@ -721,47 +765,47 @@ function RedactStage({
 }) {
   const chips = (Object.keys(REDACTION_LABELS) as RedactionHit["type"][]).filter((k) => (counts[k] ?? 0) > 0);
   return (
-    <div className="overflow-hidden rounded-[28px] border border-line bg-paper shadow-[0_24px_70px_-38px_rgba(21,35,31,0.55)]">
-      <div className="flex flex-col gap-4 border-b border-line p-5 sm:p-7 lg:flex-row lg:items-start lg:justify-between">
+    <div className="overflow-hidden rounded-[6px] border border-line-strong bg-paper">
+      <div className="flex flex-col gap-4 border-b border-line-strong p-5 sm:p-7 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold tracking-[0.16em] text-forest uppercase">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-forest text-[11px] text-white">2</span>
-            Review before sending
-          </div>
-          <h3 className="mt-3 font-display text-3xl leading-tight text-ink sm:text-4xl">This is exactly what the AI will see.</h3>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Direct identifiers are already replaced. Click any word to mask it as <code className="rounded bg-cream px-1.5 py-0.5 text-xs">[MASKED]</code>. The raw chat stays in this tab and is never sent or saved.
+          <p className="kicker">02 / Review before sending</p>
+          <h3 className="mt-3 max-w-2xl font-display text-[clamp(1.9rem,3vw,2.8rem)] leading-[0.96] font-extrabold tracking-[-0.04em] text-ink">
+            This is exactly what the AI will see.
+          </h3>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+            Direct identifiers are already replaced. Click any word to mask it as{" "}
+            <code className="rounded-[2px] bg-paper-2 px-1.5 py-0.5 font-mono text-xs text-ink">[MASKED]</code>. The raw chat stays in this tab and is never sent or saved.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-forest">
             {chips.length === 0 ? (
-              <span className="text-xs font-semibold text-muted">No direct identifiers found. Still skim for names and sensitive details.</span>
+              <span className="text-muted">No direct identifiers found. Still skim for names and sensitive details.</span>
             ) : (
               chips.map((k) => (
-                <span key={k} className="inline-flex items-center gap-1.5 rounded-full border border-[#b1d8cd] bg-[#e2f0ec] px-2.5 py-1 text-[11px] font-bold text-[#1d6557]">
-                  <Check className="h-3 w-3" /> {counts[k]} {REDACTION_LABELS[k].toLowerCase()}
+                <span key={k} className="inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" /> {counts[k]} {REDACTION_LABELS[k].toLowerCase()}
                 </span>
               ))
             )}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <button type="button" onClick={onBack} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-2.5 text-sm font-bold text-ink hover:border-forest/40 hover:bg-white disabled:opacity-40">
-            <ArrowLeft className="h-4 w-4" /> Edit chat
+          <button type="button" onClick={onBack} disabled={loading} className="btn btn-outline">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Edit chat
           </button>
-          <button type="button" onClick={onTriage} disabled={loading || !messages.length} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-deep disabled:opacity-40">
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Triage {messages.length} messages
+          <button type="button" onClick={onTriage} disabled={loading || !messages.length} className="btn btn-primary">
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null} Triage {messages.length} messages
           </button>
         </div>
       </div>
 
-      <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_270px]">
-        <div className="scroll-thin max-h-[560px] space-y-2 overflow-y-auto p-4 sm:p-5">
+      <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="scroll-thin max-h-[600px] space-y-2 overflow-y-auto p-4 sm:p-5">
           {messages.map((m) => (
-            <div key={m.id} className="rounded-2xl border border-line bg-white px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-muted">
-                <span className="rounded-full bg-cream px-2 py-0.5 text-ink">{m.sender}</span>
-                <span>{m.timestamp ? `${formatWib(m.timestamp)} WIB` : "no timestamp"}</span>
-                <span className="text-muted/50">#{m.id}</span>
+            <div key={m.id} className="rounded-[4px] border border-line bg-white px-4 py-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-muted">
+                <span className="font-semibold text-ink">{m.sender}</span>
+                <span className="num">{m.timestamp ? `${formatWib(m.timestamp)} WIB` : "no timestamp"}</span>
+                <span className="num text-muted/60">#{m.id}</span>
               </div>
               <p className="mt-1.5 text-sm leading-7 text-ink">
                 <MaskedText text={m.text} onMask={(word) => onMask(m.id, word)} />
@@ -769,16 +813,16 @@ function RedactStage({
             </div>
           ))}
         </div>
-        <aside className="border-t border-line bg-[#efe8da] p-5 lg:border-t-0 lg:border-l">
-          <p className="text-[11px] font-bold tracking-[0.16em] text-muted uppercase">Privacy checklist</p>
-          <ul className="mt-3 space-y-3 text-xs leading-relaxed text-muted">
-            <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" /><span><strong className="text-ink">Automatic:</strong> phone numbers, 16-digit NIK/KK, house/block numbers, sender names and sender mentions.</span></li>
-            <li className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber" /><span><strong className="text-ink">Not automatic:</strong> names of neighbours, street names, medical details, plate numbers. Mask them manually if needed.</span></li>
-            <li className="flex gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest" /><span><strong className="text-ink">Keep:</strong> kelurahan/kecamatan and landmarks — volunteers need them to route aid. House numbers are masked.</span></li>
-            <li className="flex gap-2"><Info className="mt-0.5 h-4 w-4 shrink-0 text-muted" /><span><strong className="text-ink">Health:</strong> needs stay as categories (medical, medicine, etc.) — not diagnoses.</span></li>
+        <aside className="border-t border-line-strong bg-paper-2/70 p-5 lg:border-t-0 lg:border-l">
+          <p className="font-display text-[11px] font-bold tracking-[0.16em] text-muted uppercase">Privacy checklist</p>
+          <ul className="mt-4 space-y-3.5 text-xs leading-relaxed text-muted">
+            <li className="flex gap-2.5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Automatic:</strong> phone numbers, 16-digit NIK/KK, house/block numbers, sender names and sender mentions.</span></li>
+            <li className="flex gap-2.5"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber" aria-hidden="true" /><span><strong className="font-semibold text-ink">Not automatic:</strong> names of neighbours, street names, medical details, plate numbers. Mask them manually if needed.</span></li>
+            <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Keep:</strong> kelurahan/kecamatan and landmarks — volunteers need them to route aid. House numbers are masked.</span></li>
+            <li className="flex gap-2.5"><Info className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" /><span><strong className="font-semibold text-ink">Health:</strong> needs stay as categories (medical, medicine, etc.) — not diagnoses.</span></li>
           </ul>
-          <div className="mt-5 rounded-2xl border border-forest/15 bg-paper/80 p-3 text-[11px] leading-relaxed text-muted">
-            <strong className="text-ink">Fallback:</strong> if no AI provider is configured, the built-in rules engine extracts the cases in your browser so the demo never dead-ends.
+          <div className="mt-5 border-t border-ink/20 pt-3 text-[11px] leading-relaxed text-muted">
+            <strong className="font-semibold text-ink">Fallback:</strong> if no AI provider is configured, the built-in rules engine extracts the cases in your browser so the demo never dead-ends.
           </div>
         </aside>
       </div>
@@ -795,15 +839,15 @@ function StatsRow({ cases, metaFor }: { cases: ClusterCase[]; metaFor: (id: stri
     { label: "Marked done", value: cases.length - open.length, hint: "closed by volunteers", accent: "text-forest" },
   ];
   return (
-    <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+    <dl className="grid grid-cols-2 border-t border-l border-line-strong lg:grid-cols-4">
       {stats.map((s) => (
-        <div key={s.label} className="rounded-2xl border border-line bg-cream/60 px-4 py-3">
-          <p className="text-[10px] font-bold tracking-[0.12em] text-muted uppercase">{s.label}</p>
-          <p className={`mt-1 font-display text-4xl leading-none ${s.accent}`}>{s.value}</p>
-          <p className="mt-1 text-[11px] text-muted">{s.hint}</p>
+        <div key={s.label} className="border-r border-b border-line-strong bg-paper px-4 py-3.5">
+          <dt className="font-display text-[10px] font-bold tracking-[0.14em] text-muted uppercase">{s.label}</dt>
+          <dd className={`num mt-1.5 font-display text-4xl leading-none font-extrabold tracking-[-0.03em] ${s.accent}`}>{s.value}</dd>
+          <dd className="mt-1.5 text-[11px] text-muted">{s.hint}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 
@@ -812,34 +856,34 @@ function CaseCard({ c, meta, now, selected, onSelect }: { c: ClusterCase; meta: 
   return (
     <button
       type="button"
+      data-case-card
       onClick={onSelect}
       aria-pressed={selected}
-      className={`w-full rounded-2xl border p-4 text-left transition ${
-        selected ? "border-forest bg-white shadow-[0_12px_30px_-18px_rgba(15,92,75,0.65)] ring-1 ring-forest/20" : "border-line bg-white/70 hover:border-forest/30 hover:bg-white"
+      className={`relative w-full rounded-[4px] border p-3.5 text-left transition-colors ${
+        selected ? "border-forest bg-white" : "border-line-strong bg-paper hover:border-ink/50 hover:bg-white/60"
       }`}
     >
+      {selected && <span className="absolute top-0 left-0 h-full w-[3px] bg-forest" aria-hidden="true" />}
       <div className="flex items-center justify-between gap-2">
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${band.bg} ${band.text} ${band.border}`}>
-          <span className={`h-1.5 w-1.5 rounded-full ${band.dot}`} /> {c.priority.band} · {c.priority.score}
+        <span className="inline-flex items-center gap-1.5">
+          <span className={`inline-flex items-center justify-center rounded-[2px] px-1.5 py-0.5 font-display text-[10px] font-extrabold text-white ${band.dot}`}>
+            {c.priority.band}
+          </span>
+          <span className={`num font-display text-[11px] font-bold ${band.text}`}>{c.priority.score}<span className="font-medium text-muted">/100</span></span>
+          <span className={`ml-1 text-[10px] font-bold tracking-[0.08em] uppercase ${STATUS_STYLES[meta.status]}`}>{STATUS_LABELS[meta.status]}</span>
         </span>
-        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${STATUS_STYLES[meta.status]}`}>{STATUS_LABELS[meta.status]}</span>
+        <span className="num text-[10px] font-medium text-muted">{formatRelative(c.earliestTimestamp, now)}</span>
       </div>
-      <p className="mt-2.5 line-clamp-2 text-sm leading-snug font-bold text-ink">{c.summary}</p>
-      <div className="mt-2 flex items-start gap-1.5 text-xs text-muted">
-        <MapPin className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${c.locationNormalized ? "text-forest" : "text-clay"}`} />
+      <p className="mt-2 line-clamp-2 text-[13px] leading-snug font-semibold text-ink">{c.summary}</p>
+      <div className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-muted">
+        <MapPin className={`mt-px h-3.5 w-3.5 shrink-0 ${c.locationNormalized ? "text-forest" : "text-clay"}`} aria-hidden="true" />
         <span className="line-clamp-1">{c.locationNormalized ? locationLabel(c.locationNormalized) : "Location unconfirmed — needs a pin"}</span>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
-        {c.needs.slice(0, 3).map((n) => (
-          <span key={n} className="rounded-md bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-muted">{NEED_LABELS[n]}</span>
-        ))}
-        {c.needs.length > 3 && <span className="rounded-md bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-muted">+{c.needs.length - 3}</span>}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-muted">
-        <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> {formatRelative(c.earliestTimestamp, now)}</span>
-        {c.mergedCount > 1 && <span className="rounded-full bg-[#e2f0ec] px-2 py-0.5 text-[#1d6557]">{c.mergedCount} reports merged</span>}
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-semibold tracking-[0.04em] text-muted uppercase">
+        <span>{c.needs.slice(0, 3).map((n) => NEED_LABELS[n]).join(" · ")}{c.needs.length > 3 ? ` +${c.needs.length - 3}` : ""}</span>
+        {c.mergedCount > 1 && <span className="text-forest">{c.mergedCount} reports merged</span>}
         {c.peopleCount ? <span>{c.peopleCount} people</span> : null}
-        {meta.assignedTo && <span className="inline-flex items-center gap-1"><UserPlus className="h-3 w-3" /> {meta.assignedTo}</span>}
+        {meta.assignedTo && <span className="inline-flex items-center gap-1"><UserPlus className="h-3 w-3" aria-hidden="true" /> {meta.assignedTo}</span>}
       </div>
     </button>
   );
@@ -881,48 +925,51 @@ function DetailPanel({
     onPatch({ vulnerable: c.vulnerable.includes(v) ? c.vulnerable.filter((x) => x !== v) : [...c.vulnerable, v] });
   }
 
+  const field = "mt-1.5 w-full rounded-[4px] border border-line-strong bg-white px-2.5 py-2 text-xs font-medium text-ink placeholder:text-muted/60 focus:border-forest";
+
   return (
-    <div className="scroll-thin flex max-h-none flex-col gap-4 rounded-[22px] border border-line bg-white p-5 xl:max-h-[700px] xl:overflow-y-auto">
+    <div className="scroll-thin flex max-h-none flex-col gap-4 rounded-[4px] border border-line-strong bg-paper p-4 sm:p-5 xl:max-h-[760px] xl:overflow-y-auto">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${band.bg} ${band.text} ${band.border}`}>
-              {c.priority.band} · {BAND_LABELS[c.priority.band]} · {c.priority.score}/100
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className={`inline-flex items-center gap-1.5 font-display text-[11px] font-bold tracking-[0.06em] uppercase ${band.text}`}>
+              <span className={`inline-flex items-center rounded-[2px] px-1.5 py-0.5 text-white ${band.dot}`}>{c.priority.band}</span>
+              {BAND_LABELS[c.priority.band]} · <span className="num">{c.priority.score}/100</span>
             </span>
             {c.locationConfidence >= 0.7 ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-forest"><CheckCircle2 className="h-3 w-3" /> Location matched</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-forest"><CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Location matched</span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-clay"><AlertTriangle className="h-3 w-3" /> Confirm location</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-clay"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Confirm location</span>
             )}
           </div>
-          <h4 className="mt-2.5 font-display text-2xl leading-tight text-ink">{c.summary}</h4>
+          <h4 className="mt-2 font-display text-[22px] leading-[1.08] font-bold tracking-[-0.02em] text-ink">{c.summary}</h4>
         </div>
-        <button type="button" onClick={onDelete} title="Delete this case" aria-label="Delete this case" className="shrink-0 rounded-full border border-line p-2 text-muted transition hover:border-clay/40 hover:text-clay">
-          <Trash2 className="h-4 w-4" />
+        <button type="button" onClick={onDelete} title="Delete this case" aria-label="Delete this case" className="btn-icon h-9 w-9 shrink-0 hover:border-clay hover:text-clay">
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
       {c.needsClarification && (
-        <div className="flex items-start gap-2 rounded-xl border border-[#ecd2a0] bg-[#fbf6e9] px-3 py-2.5 text-xs leading-relaxed text-[#74511a]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2 border-l-2 border-amber bg-[#f6ecd9] px-3 py-2.5 text-xs leading-relaxed text-[#65470f]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{c.clarificationReason ?? "Needs clarification before dispatch."}</span>
         </div>
       )}
 
-      <div className="rounded-2xl border border-line bg-cream/60 p-4">
-        <div className="flex items-center justify-between">
-          <p className="text-[11px] font-bold tracking-[0.12em] text-muted uppercase">Why this score</p>
-          <p className={`font-display text-3xl leading-none ${band.text}`}>{c.priority.score}</p>
+      <div className="border border-line-strong bg-paper-2/50 p-4">
+        <div className="flex items-baseline justify-between">
+          <p className="font-display text-[11px] font-bold tracking-[0.14em] text-muted uppercase">Why this score</p>
+          <p className={`num font-display text-3xl leading-none font-extrabold ${band.text}`}>{c.priority.score}</p>
         </div>
         <div className="mt-3 space-y-2.5">
           {c.priority.breakdown.map((b) => (
             <div key={b.label}>
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-bold text-ink">{b.label} <span className="font-medium text-muted">· {b.detail}</span></span>
-                <span className="ml-2 shrink-0 font-extrabold text-ink">{b.points}/{b.max}</span>
+              <div className="flex items-center justify-between gap-3 text-[11px]">
+                <span className="text-ink"><span className="font-semibold">{b.label}</span> <span className="text-muted">· {b.detail}</span></span>
+                <span className="num shrink-0 font-bold text-ink">{b.points}/{b.max}</span>
               </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white">
-                <div className={`h-full rounded-full ${band.dot}`} style={{ width: `${Math.round((b.points / b.max) * 100)}%` }} />
+              <div className="mt-1 h-1.5 overflow-hidden rounded-[1px] bg-white">
+                <div className={`h-full ${band.dot}`} style={{ width: `${Math.round((b.points / b.max) * 100)}%` }} />
               </div>
             </div>
           ))}
@@ -930,15 +977,15 @@ function DetailPanel({
         <p className="mt-3 text-[11px] leading-relaxed text-muted">Waiting time is measured from the earliest source message ({c.earliestTimestamp ? `${formatWib(c.earliestTimestamp)} WIB` : "import time"}, {formatRelative(c.earliestTimestamp, now)}). Rubric: P1 ≥ 70, P2 40–69, P3 &lt; 40.</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 border border-line-strong" role="group" aria-label="Case status">
         {(["new", "assigned", "done"] as const).map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => onMeta({ status: s })}
             aria-pressed={meta.status === s}
-            className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-              meta.status === s ? "border-forest bg-forest text-white" : "border-line bg-cream/60 text-muted hover:border-forest/30 hover:text-ink"
+            className={`min-h-10 border-r border-line-strong px-2 font-display text-[11px] font-bold tracking-[0.06em] uppercase transition-colors last:border-r-0 ${
+              meta.status === s ? "bg-forest text-white" : "text-muted hover:bg-paper-2 hover:text-ink"
             }`}
           >
             {STATUS_LABELS[s]}
@@ -947,7 +994,7 @@ function DetailPanel({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-        <label className="block text-xs font-bold text-ink">
+        <label className="block text-[11px] font-semibold text-ink">
           Assigned volunteer
           <input
             value={meta.assignedTo ?? ""}
@@ -956,32 +1003,32 @@ function DetailPanel({
               onMeta({ assignedTo: v || undefined, ...(v && meta.status === "new" ? { status: "assigned" as Status } : {}) });
             }}
             placeholder="e.g. Fajar / Tim PMR"
-            className="mt-1.5 w-full rounded-xl border border-line bg-cream/50 px-3 py-2 text-sm font-medium text-ink placeholder:text-muted/60"
+            className={field}
           />
         </label>
-        <label className="block text-xs font-bold text-ink">
+        <label className="block text-[11px] font-semibold text-ink">
           Notes for the team
           <textarea
             value={meta.notes ?? ""}
             onChange={(e) => onMeta({ notes: e.target.value || undefined })}
             rows={2}
             placeholder="Called sender, pin confirmed, needs insulin…"
-            className="mt-1.5 w-full resize-y rounded-xl border border-line bg-cream/50 px-3 py-2 text-sm font-medium text-ink placeholder:text-muted/60"
+            className={`${field} resize-y leading-relaxed`}
           />
         </label>
       </div>
 
-      <div className="border-t border-line pt-4">
-        <p className="text-[11px] font-bold tracking-[0.12em] text-muted uppercase">Triage fields <span className="font-medium normal-case">· edits apply to this case</span></p>
+      <div className="border-t border-line-strong pt-4">
+        <p className="font-display text-[11px] font-bold tracking-[0.14em] text-muted uppercase">Triage fields <span className="font-sans font-medium tracking-normal normal-case">· edits apply to this case</span></p>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <label className="block text-xs font-bold text-ink">
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <label className="block text-[11px] font-semibold text-ink">
             Urgency
-            <select value={c.urgency} onChange={(e) => onPatch({ urgency: e.target.value as Urgency })} className="mt-1.5 w-full rounded-xl border border-line bg-cream/50 px-2.5 py-2 text-xs font-semibold text-ink">
+            <select value={c.urgency} onChange={(e) => onPatch({ urgency: e.target.value as Urgency })} className={field}>
               {(["immediate", "urgent", "routine"] as const).map((u) => <option key={u} value={u}>{URGENCY_LABELS[u]}</option>)}
             </select>
           </label>
-          <label className="block text-xs font-bold text-ink">
+          <label className="block text-[11px] font-semibold text-ink">
             People in group
             <input
               type="number"
@@ -990,12 +1037,12 @@ function DetailPanel({
               value={c.peopleCount ?? ""}
               placeholder="Not stated"
               onChange={(e) => onPatch({ peopleCount: e.target.value === "" ? undefined : Math.max(1, Math.min(500, Number(e.target.value))) })}
-              className="mt-1.5 w-full rounded-xl border border-line bg-cream/50 px-2.5 py-2 text-xs font-semibold text-ink"
+              className={field}
             />
           </label>
         </div>
 
-        <label className="mt-3 block text-xs font-bold text-ink">
+        <label className="mt-3 block text-[11px] font-semibold text-ink">
           Confirmed location (Tangerang Raya)
           <select
             value={locValue}
@@ -1009,7 +1056,7 @@ function DetailPanel({
               const loc = locationFromKelurahan(kelurahan, kecamatan);
               if (loc) onPatch({ locationNormalized: loc, locationText: kelurahan, locationConfidence: 1, needsClarification: false, clarificationReason: undefined });
             }}
-            className="mt-1.5 w-full rounded-xl border border-line bg-cream/50 px-2.5 py-2 text-xs font-semibold text-ink"
+            className={field}
           >
             <option value="">— Unconfirmed; needs a pin —</option>
             {locations.map((l) => (
@@ -1023,24 +1070,24 @@ function DetailPanel({
           )}
         </label>
 
-        <p className="mt-3 text-[11px] font-bold text-ink">Needs</p>
+        <p className="mt-3 text-[11px] font-semibold text-ink">Needs</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {NEEDS.map((n) => {
             const active = c.needs.includes(n);
             return (
-              <button key={n} type="button" onClick={() => toggleNeed(n)} aria-pressed={active} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${active ? "border-forest bg-forest text-white" : "border-line bg-cream/50 text-muted hover:border-forest/30 hover:text-ink"}`}>
+              <button key={n} type="button" onClick={() => toggleNeed(n)} aria-pressed={active} className={`rounded-[3px] border px-2 py-1 text-[11px] font-semibold transition-colors ${active ? "border-forest bg-forest text-white" : "border-line-strong bg-white text-muted hover:border-forest hover:text-ink"}`}>
                 {NEED_LABELS[n]}
               </button>
             );
           })}
         </div>
 
-        <p className="mt-3 text-[11px] font-bold text-ink">Vulnerable groups</p>
+        <p className="mt-3 text-[11px] font-semibold text-ink">Vulnerable groups</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {VULNERABLE.map((v) => {
             const active = c.vulnerable.includes(v);
             return (
-              <button key={v} type="button" onClick={() => toggleVulnerable(v)} aria-pressed={active} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${active ? "border-[#8a5a12] bg-[#fbf0da] text-[#8a5a12]" : "border-line bg-cream/50 text-muted hover:border-[#ecd2a0] hover:text-ink"}`}>
+              <button key={v} type="button" onClick={() => toggleVulnerable(v)} aria-pressed={active} className={`rounded-[3px] border px-2 py-1 text-[11px] font-semibold transition-colors ${active ? "border-[#8a5a12] bg-[#fbf0da] text-[#8a5a12]" : "border-line-strong bg-white text-muted hover:border-[#c9861f] hover:text-ink"}`}>
                 {VULNERABLE_LABELS[v]}
               </button>
             );
@@ -1048,19 +1095,19 @@ function DetailPanel({
         </div>
       </div>
 
-      <div className="border-t border-line pt-4">
-        <div className="flex items-center justify-between">
-          <p className="text-[11px] font-bold tracking-[0.12em] text-muted uppercase">Source messages · {members.length}</p>
-          {members.length > 1 && <span className="text-[10px] font-semibold text-muted">Merged as one incident</span>}
+      <div className="border-t border-line-strong pt-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-display text-[11px] font-bold tracking-[0.14em] text-muted uppercase">Source messages · {members.length}</p>
+          {members.length > 1 && <span className="text-[10px] font-medium text-muted">Merged as one incident</span>}
         </div>
         <div className="mt-2.5 space-y-2">
           {members.map((r, i) => (
-            <div key={r.id} className="rounded-xl border border-line bg-cream/50 p-3">
-              <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-muted">
-                <span>Report {i + 1} · {r.sourceTimestamp ? `${formatWib(r.sourceTimestamp)} WIB` : "no timestamp"} · {r.extractionSource}</span>
+            <div key={r.id} className="border border-line-strong bg-white p-3">
+              <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-muted">
+                <span className="num">Report {i + 1} · {r.sourceTimestamp ? `${formatWib(r.sourceTimestamp)} WIB` : "no timestamp"} · {r.extractionSource}</span>
                 {members.length > 1 && (
-                  <button type="button" onClick={() => onSplit(r.id)} className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2 py-0.5 text-[10px] font-bold text-ink transition hover:border-forest/40 hover:text-forest">
-                    <Split className="h-3 w-3" /> Split
+                  <button type="button" onClick={() => onSplit(r.id)} className="inline-flex shrink-0 items-center gap-1 rounded-[3px] border border-line-strong bg-paper px-2 py-0.5 text-[10px] font-bold text-ink transition-colors hover:border-forest hover:text-forest">
+                    <Split className="h-3 w-3" aria-hidden="true" /> Split
                   </button>
                 )}
               </div>
@@ -1070,8 +1117,8 @@ function DetailPanel({
         </div>
 
         {others.length > 0 && (
-          <label className="mt-3 block text-[11px] font-bold text-muted">
-            <span className="inline-flex items-center gap-1"><Merge className="h-3.5 w-3.5" /> Same household as another case? Merge manually</span>
+          <label className="mt-3 block text-[11px] font-semibold text-muted">
+            <span className="inline-flex items-center gap-1"><Merge className="h-3.5 w-3.5" aria-hidden="true" /> Same household as another case? Merge manually</span>
             <select
               value=""
               onChange={(e) => {
@@ -1081,7 +1128,7 @@ function DetailPanel({
                   e.currentTarget.value = "";
                 }
               }}
-              className="mt-1.5 w-full rounded-xl border border-line bg-cream/50 px-2.5 py-2 text-xs font-semibold text-ink"
+              className={field}
             >
               <option value="">Choose a case to merge…</option>
               {others.map((o) => (
@@ -1093,7 +1140,7 @@ function DetailPanel({
       </div>
 
       <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-muted">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         AidRelay is a triage assistant, not an emergency dispatch service. A human must confirm every case before sending volunteers.
       </p>
     </div>
@@ -1122,26 +1169,33 @@ function ExportModal({ cases, meta, now, onClose, onCopied }: { cases: ClusterCa
     setTimeout(() => setCopied(false), 2200);
   }
 
+  const dialogRef = useModalDialog();
+  const close = () => dialogRef.current?.close();
+
   return (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="export-title" onClick={onClose}>
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] border border-line bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4 border-b border-line p-5 sm:p-6">
-          <div>
-            <p className="text-[11px] font-bold tracking-[0.16em] text-forest uppercase">Ready to paste</p>
-            <h3 id="export-title" className="mt-1 font-display text-3xl text-ink">WhatsApp priority summary</h3>
-            <p className="mt-1 text-xs text-muted">Grouped by priority, with status, volunteer and notes. Redacted content only.</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close export" className="rounded-full border border-line p-2 text-muted hover:bg-cream hover:text-ink"><X className="h-4 w-4" /></button>
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      aria-labelledby="export-title"
+      onClose={onClose}
+      className="m-auto max-h-[88vh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-[6px] border border-line-strong bg-paper p-0 text-ink open:flex open:flex-col"
+    >
+      <div className="flex items-start justify-between gap-4 border-b border-line-strong p-5 sm:p-6">
+        <div>
+          <p className="kicker">Ready to paste</p>
+          <h1 id="export-title" className="mt-1 font-display text-3xl font-extrabold tracking-[-0.03em] text-ink">WhatsApp priority summary</h1>
+          <p className="mt-1 text-xs text-muted">Grouped by priority, with status, volunteer and notes. Redacted content only.</p>
         </div>
-        <pre className="scroll-thin flex-1 overflow-auto whitespace-pre-wrap break-words bg-white p-5 font-mono text-[12px] leading-relaxed text-ink">{text}</pre>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line p-4">
-          <button type="button" onClick={onClose} className="rounded-full border border-line bg-cream px-4 py-2.5 text-sm font-bold text-ink hover:bg-white">Close</button>
-          <button type="button" onClick={copy} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-white hover:bg-forest-deep">
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied!" : "Copy summary"}
-          </button>
-        </div>
+        <button type="button" onClick={close} aria-label="Close export" className="btn-icon h-9 w-9 shrink-0"><X className="h-4 w-4" aria-hidden="true" /></button>
       </div>
-    </div>
+      <pre className="scroll-thin flex-1 overflow-auto whitespace-pre-wrap break-words border-b border-line-strong bg-white p-5 font-mono text-[12px] leading-relaxed text-ink">{text}</pre>
+      <div className="flex flex-wrap items-center justify-end gap-2 p-4">
+        <button type="button" onClick={close} className="btn btn-outline">Close</button>
+        <button type="button" onClick={copy} data-autofocus className="btn btn-primary">
+          {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />} {copied ? "Copied!" : "Copy summary"}
+        </button>
+      </div>
+    </dialog>
   );
 }
 
@@ -1154,6 +1208,9 @@ function ManualReportModal({ onClose, onAdd }: { onClose: () => void; onAdd: (r:
   const [locKey, setLocKey] = useState("");
   const [people, setPeople] = useState("");
 
+  const dialogRef = useModalDialog();
+  const close = () => dialogRef.current?.close();
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const text = summary.trim();
@@ -1162,6 +1219,7 @@ function ManualReportModal({ onClose, onAdd }: { onClose: () => void; onAdd: (r:
     const [kecamatan, kelurahan] = locKey ? locKey.split("|") : ["", ""];
     const loc = locKey ? locationFromKelurahan(kelurahan, kecamatan) : null;
     const count = people === "" ? undefined : Math.max(1, Math.min(500, Number(people)));
+    close();
     onAdd({
       id: `r-manual-${Date.now().toString(36)}`,
       messageId: "manual",
@@ -1185,67 +1243,73 @@ function ManualReportModal({ onClose, onAdd }: { onClose: () => void; onAdd: (r:
   }
 
   return (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="manual-title" onClick={onClose}>
-      <form onSubmit={submit} className="scroll-thin max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-[26px] border border-line bg-paper p-5 shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      aria-labelledby="manual-title"
+      onClose={onClose}
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-[6px] border border-line-strong bg-paper p-0 text-ink open:block"
+    >
+      <form onSubmit={submit} className="scroll-thin max-h-[90vh] space-y-4 overflow-y-auto p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold tracking-[0.16em] text-forest uppercase">Phone / verbal report</p>
-            <h3 id="manual-title" className="mt-1 font-display text-3xl text-ink">Add a report manually</h3>
+            <p className="kicker">Phone / verbal report</p>
+            <h1 id="manual-title" className="mt-1 font-display text-3xl font-extrabold tracking-[-0.03em] text-ink">Add a report manually</h1>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close manual report" className="rounded-full border border-line p-2 text-muted hover:bg-cream hover:text-ink"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={close} aria-label="Close manual report" className="btn-icon h-9 w-9 shrink-0"><X className="h-4 w-4" aria-hidden="true" /></button>
         </div>
-        <label className="block text-xs font-bold text-ink">
+        <label className="block text-[11px] font-semibold text-ink">
           What does the resident need?
-          <textarea required value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} placeholder="e.g. Six people trapped on the roof, one infant, need evacuation and clean water." className="mt-1.5 w-full rounded-xl border border-line bg-white p-3 text-sm font-medium text-ink placeholder:text-muted/60" />
+          <textarea data-autofocus required value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} placeholder="e.g. Six people trapped on the roof, one infant, need evacuation and clean water." className="field mt-1.5 p-3 font-medium" />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="block text-xs font-bold text-ink">
+          <label className="block text-[11px] font-semibold text-ink">
             Urgency
-            <select value={urgency} onChange={(e) => setUrgency(e.target.value as Urgency)} className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink">
+            <select value={urgency} onChange={(e) => setUrgency(e.target.value as Urgency)} className="field mt-1.5">
               {(["immediate", "urgent", "routine"] as const).map((u) => <option key={u} value={u}>{URGENCY_LABELS[u]}</option>)}
             </select>
           </label>
-          <label className="block text-xs font-bold text-ink">
+          <label className="block text-[11px] font-semibold text-ink">
             People in group
-            <input type="number" min={1} max={500} value={people} onChange={(e) => setPeople(e.target.value)} placeholder="Not stated" className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink placeholder:text-muted/60" />
+            <input type="number" min={1} max={500} value={people} onChange={(e) => setPeople(e.target.value)} placeholder="Not stated" className="field mt-1.5" />
           </label>
         </div>
-        <label className="block text-xs font-bold text-ink">
+        <label className="block text-[11px] font-semibold text-ink">
           Location (Tangerang Raya)
-          <select value={locKey} onChange={(e) => setLocKey(e.target.value)} className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink">
+          <select value={locKey} onChange={(e) => setLocKey(e.target.value)} className="field mt-1.5">
             <option value="">— Unknown; flag for confirmation —</option>
             {locations.map((l) => <option key={`${l.kecamatan}|${l.kelurahan}`} value={`${l.kecamatan}|${l.kelurahan}`}>{l.kelurahan} · {l.kecamatan} ({l.city})</option>)}
           </select>
         </label>
         <div>
-          <p className="text-xs font-bold text-ink">Needs</p>
+          <p className="text-[11px] font-semibold text-ink">Needs</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {NEEDS.map((n) => {
               const active = needs.includes(n);
               return (
-                <button key={n} type="button" onClick={() => setNeeds((prev) => (prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n]))} aria-pressed={active} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${active ? "border-forest bg-forest text-white" : "border-line bg-white text-muted"}`}>{NEED_LABELS[n]}</button>
+                <button key={n} type="button" onClick={() => setNeeds((prev) => (prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n]))} aria-pressed={active} className={`rounded-[3px] border px-2 py-1 text-[11px] font-semibold transition-colors ${active ? "border-forest bg-forest text-white" : "border-line-strong bg-white text-muted hover:border-forest hover:text-ink"}`}>{NEED_LABELS[n]}</button>
               );
             })}
           </div>
         </div>
         <div>
-          <p className="text-xs font-bold text-ink">Vulnerable groups</p>
+          <p className="text-[11px] font-semibold text-ink">Vulnerable groups</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {VULNERABLE.map((v) => {
               const active = vulnerable.includes(v);
               return (
-                <button key={v} type="button" onClick={() => setVulnerable((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]))} aria-pressed={active} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${active ? "border-[#8a5a12] bg-[#fbf0da] text-[#8a5a12]" : "border-line bg-white text-muted"}`}>{VULNERABLE_LABELS[v]}</button>
+                <button key={v} type="button" onClick={() => setVulnerable((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]))} aria-pressed={active} className={`rounded-[3px] border px-2 py-1 text-[11px] font-semibold transition-colors ${active ? "border-[#8a5a12] bg-[#fbf0da] text-[#8a5a12]" : "border-line-strong bg-white text-muted hover:border-[#c9861f] hover:text-ink"}`}>{VULNERABLE_LABELS[v]}</button>
               );
             })}
           </div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-line pt-4">
-          <button type="button" onClick={onClose} className="rounded-full border border-line bg-cream px-4 py-2.5 text-sm font-bold text-ink hover:bg-white">Cancel</button>
-          <button type="submit" disabled={!summary.trim()} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-white hover:bg-forest-deep disabled:opacity-40">
-            <Plus className="h-4 w-4" /> Add report
+        <div className="flex justify-end gap-2 border-t border-line-strong pt-4">
+          <button type="button" onClick={close} className="btn btn-outline">Cancel</button>
+          <button type="submit" disabled={!summary.trim()} className="btn btn-primary">
+            <Plus className="h-4 w-4" aria-hidden="true" /> Add report
           </button>
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }

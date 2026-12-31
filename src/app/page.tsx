@@ -7,17 +7,17 @@ import {
   FileText,
   HeartHandshake,
   LockKeyhole,
-  Map,
-  MessageSquareText,
   ShieldCheck,
-  Sparkles,
   TriangleAlert,
-  Users,
 } from "lucide-react";
 import evalResults from "@/data/eval-results.json";
+import LandingMotion from "@/components/LandingMotion";
 import Workspace from "@/components/Workspace";
 
 const GITHUB_URL = "https://github.com/fahimraditya/aidrelay";
+
+const STATEMENT =
+  "A busy chat hides the cases that matter. AidRelay turns noise into a ranked queue — so volunteers know who is in danger, who is nearby, and what is already on the way.";
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -27,36 +27,66 @@ function GitHubIcon({ className }: { className?: string }) {
   );
 }
 
-function Logo() {
+function Mark({ light = false }: { light?: boolean }) {
+  return (
+    <span
+      className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] ${
+        light ? "bg-paper" : "bg-forest"
+      }`}
+    >
+      <svg viewBox="0 0 40 40" className="h-full w-full" fill="none" aria-hidden="true">
+        <path
+          d="M-1 21.4C2 20.5 3.2 13.2 7.4 13.2C12.2 13.2 12.4 22.8 17.6 22.8C22.8 22.8 24.4 20 30.8 20"
+          stroke={light ? "#0e4b3c" : "#f3eee3"}
+          strokeWidth="3.4"
+          strokeLinecap="round"
+        />
+        <circle cx="34.2" cy="20" r="3.4" fill="#d9582d" />
+      </svg>
+    </span>
+  );
+}
+
+function Logo({ light = false }: { light?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-white shadow-sm">
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-          <path d="M4 8.5c4.8 0 4.8 7 9.6 7 2.4 0 3.6-1.4 5.4-4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M4 14.5c2.2 0 3.3-1.2 4.4-3" stroke="#f2b38a" strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="19" cy="11.5" r="1.6" fill="#f2b38a" />
-        </svg>
+      <Mark light={light} />
+      <span className={`font-display text-[20px] leading-none font-extrabold tracking-[-0.035em] ${light ? "text-paper" : "text-ink"}`}>
+        AidRelay
       </span>
-      <span className="text-[19px] font-extrabold tracking-[-0.03em] text-ink">AidRelay</span>
     </span>
   );
 }
 
 function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-cream/85 backdrop-blur-md">
-      <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <a href="#top" aria-label="AidRelay home" className="shrink-0"><Logo /></a>
-        <nav className="hidden items-center gap-7 text-sm font-semibold text-muted md:flex" aria-label="Main">
-          <a href="#how" className="transition hover:text-ink">How it works</a>
-          <a href="#workspace" className="transition hover:text-ink">Workspace</a>
-          <a href="#privacy" className="transition hover:text-ink">Privacy</a>
-          <a href="#evaluation" className="transition hover:text-ink">Evaluation</a>
+    <header className="sticky top-0 z-50 border-b border-line-strong bg-paper">
+      <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8">
+        <a href="#top" aria-label="AidRelay home" className="flex shrink-0 items-center gap-3">
+          <Logo />
+          <span className="hidden border-l border-line-strong pl-3 font-display text-[10px] font-bold tracking-[0.16em] text-muted uppercase xl:inline-block">
+            Posko triage
+          </span>
+        </a>
+        <nav className="hidden items-center gap-7 text-[13px] font-semibold text-muted md:flex" aria-label="Main">
+          <a href="#how" className="transition-colors hover:text-ink">How it works</a>
+          <a href="#workspace" className="transition-colors hover:text-ink">Workspace</a>
+          <a href="#privacy" className="transition-colors hover:text-ink">Privacy</a>
+          <a href="#evaluation" className="transition-colors hover:text-ink">Evaluation</a>
         </nav>
         <div className="flex items-center gap-2">
-          <span className="hidden rounded-full border border-line bg-paper px-3 py-1.5 text-[11px] font-bold text-muted lg:inline-flex">Cosmo Hacks 2026</span>
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-2 text-xs font-bold text-ink transition hover:border-forest/40 hover:bg-white">
-            <GitHubIcon className="h-4 w-4" /> <span className="hidden sm:inline">Source</span>
+          <a href="#workspace" className="btn btn-ink px-3 text-xs sm:px-4">
+            Open workspace
+          </a>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="AidRelay source on GitHub"
+            className="btn btn-outline px-3 text-xs"
+          >
+            <GitHubIcon className="h-4 w-4" />
+            <span className="hidden lg:inline">Source</span>
           </a>
         </div>
       </div>
@@ -64,54 +94,98 @@ function SiteHeader() {
   );
 }
 
-function HeroMock() {
+function Tokenized({ text }: { text: string }) {
   return (
-    <div className="relative mx-auto w-full max-w-[460px]">
-      <div className="absolute -inset-3 -z-10 rounded-[36px] bg-[radial-gradient(circle_at_30%_20%,rgba(15,92,75,0.22),transparent_60%),radial-gradient(circle_at_80%_80%,rgba(217,93,57,0.18),transparent_55%)] blur-2xl" />
-      <div className="rounded-[28px] border border-line bg-paper p-4 shadow-[0_36px_80px_-42px_rgba(21,35,31,0.65)] sm:p-5">
-        <div className="flex items-center justify-between border-b border-line pb-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-ink"><MessageSquareText className="h-4 w-4 text-forest" /> Warga RW 05 · 137 pesan</div>
-          <span className="rounded-full bg-[#fbe6df] px-2 py-0.5 text-[10px] font-extrabold text-[#a3361c]">overflowing</span>
-        </div>
-        <div className="mt-3 space-y-2">
-          {[
-            ["07.20", "SEGERA! Air sudah naik ke atap, kami terjebak 6 orang di [lokasi]…", true],
-            ["07.23", "Di [lokasi] air makin tinggi, kami sekeluarga terjebak…", true],
-            ["07.35", "Info: stok makanan di posko sudah cukup, terima kasih 🙏", false],
-            ["07.42", "Istri saya hamil 9 bulan, sudah mulas mau lahiran…", true],
-          ].map(([time, text, hot]) => (
-            <div key={String(time)} className={`rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[12px] leading-relaxed ${hot ? "bg-[#efe8da] text-ink" : "bg-white text-muted"}`}>
-              <span className="mr-1.5 font-bold text-forest">{time}</span>{text}
-            </div>
-          ))}
+    <>
+      {text.split(/(\[[A-Z_]+\])/g).map((part, i) =>
+        /^\[[A-Z_]+\]$/.test(part) ? (
+          <span key={i} className="rounded-[2px] bg-[#dbe9e2] px-1 font-mono text-[10px] font-bold text-[#175044]">
+            {part}
+          </span>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+const INBOX = [
+  { time: "07.20", text: "Air naik ke atap. 6 orang terjebak, ada bayi.", dup: false },
+  { time: "07.23", text: "Air makin tinggi, kami sekeluarga terjebak…", dup: true },
+  { time: "07.35", text: "Istri saya hamil 9 bulan, sudah mulas.", dup: false },
+  { time: "07.42", text: "Butuh air bersih & obat untuk lansia di Kelapa Dua. HP [PHONE]", dup: false },
+];
+
+const QUEUE = [
+  { band: "P1", colour: "bg-clay", title: "Six people trapped on a roof — infant with them", meta: "Evacuation · 2 reports merged" },
+  { band: "P1", colour: "bg-clay", title: "Pregnant resident, 9 months, contractions", meta: "Medical · immediate" },
+  { band: "P2", colour: "bg-amber", title: "Clean water & medicine for an elderly resident", meta: "Kelapa Dua · 3 needs" },
+];
+
+function DispatchSheet() {
+  return (
+    <div data-hero-sheet className="relative mx-auto w-full max-w-[620px] lg:mx-0 lg:justify-self-end">
+      <div className="border border-ink bg-paper shadow-[8px_8px_0_0_var(--color-forest)]">
+        <div className="flex items-center justify-between gap-3 border-b border-ink bg-ink px-4 py-2.5 text-paper">
+          <span className="font-display text-[11px] font-bold tracking-[0.18em] uppercase">Triage sheet / RW 05</span>
+          <span className="num text-[11px] font-medium tracking-[0.04em] text-paper/70">31.12.26 · 07:42 WIB</span>
         </div>
 
-        <div className="my-3 flex items-center gap-3">
-          <span className="h-px flex-1 bg-line" />
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1 text-[10px] font-extrabold tracking-wide text-white uppercase"><Sparkles className="h-3 w-3" /> AidRelay</span>
-          <span className="h-px flex-1 bg-line" />
+        <div className="grid sm:grid-cols-2">
+          <div className="border-b border-line-strong p-4 sm:border-r sm:border-b-0 sm:p-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-display text-[11px] font-bold tracking-[0.18em] text-ink uppercase">Inbox</p>
+              <p className="num text-[11px] font-semibold text-muted">50 messages</p>
+            </div>
+            <div className="mt-4 space-y-3">
+              {INBOX.map((m) => (
+                <div key={m.time} data-sheet-row className={`border-l-2 pl-3 ${m.dup ? "border-clay" : "border-line-strong"}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="num font-display text-[10px] font-bold text-forest">{m.time}</span>
+                    {m.dup && <span className="text-[9px] font-bold tracking-[0.12em] text-clay uppercase">dup</span>}
+                  </div>
+                  <p className="mt-0.5 text-[12px] leading-[1.5] text-ink">
+                    <Tokenized text={m.text} />
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-display text-[11px] font-bold tracking-[0.18em] text-ink uppercase">Sorted queue</p>
+              <p className="num text-[11px] font-semibold text-muted">13 cases</p>
+            </div>
+            <div className="mt-4 space-y-3.5">
+              {QUEUE.map((q) => (
+                <div key={q.title} data-sheet-row className="flex items-start gap-3">
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] ${q.colour} font-display text-[12px] font-extrabold text-white`}>
+                    {q.band}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[12px] leading-snug font-bold text-ink">{q.title}</p>
+                    <p className="mt-0.5 text-[10px] leading-relaxed font-medium text-muted">{q.meta}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div data-sheet-stamp className="mt-4 flex items-center justify-between gap-2 border-t border-line-strong pt-3 text-[10px] font-bold tracking-[0.1em] uppercase">
+              <span className="text-forest">4 duplicates merged</span>
+              <span className="text-clay">6 P1 flagged</span>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-2">
-          {[
-            ["P1", "6 people trapped on a roof — infant with them", "Evacuation · Clean water · Food", "bg-[#d95d39]", "bg-[#fbe6df] text-[#a3361c]"],
-            ["P1", "Pregnant resident, 9 months, contractions", "Medical care · Immediate", "bg-[#d95d39]", "bg-[#fbe6df] text-[#a3361c]"],
-            ["P2", "Clean water and food for 4, elderly at home", "Deduped from 2 reports", "bg-[#c9861f]", "bg-[#fbf0da] text-[#8a5a12]"],
-          ].map(([band, title, sub, dot, pill]) => (
-            <div key={String(title)} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-3.5 py-2.5">
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[11px] font-extrabold text-white ${dot}`}>{band}</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[12px] font-bold text-ink">{title}</p>
-                <p className="truncate text-[10px] text-muted">{sub}</p>
-              </div>
-              <span className={`hidden shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold sm:inline ${pill}`}>{band}</span>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line-strong bg-paper-2 px-4 py-2.5 text-[10px] font-semibold tracking-[0.1em] text-muted uppercase">
+          <span>Raw chat stays in the browser</span>
+          <span className="text-forest">Only tokens are sent</span>
         </div>
       </div>
-      <div className="absolute -bottom-5 -left-2 hidden rotate-[-3deg] rounded-2xl border border-line bg-paper px-3.5 py-2.5 text-[11px] font-bold text-ink shadow-xl sm:block">
-        <span className="mr-1.5 text-forest">✓</span> 4 duplicate reports merged · 2 P1 cases surfaced
-      </div>
+      <p className="mt-4 text-[10px] font-medium tracking-[0.12em] text-muted uppercase sm:text-right">
+        Illustrative triage of the 50-message sample chat
+      </p>
     </div>
   );
 }
@@ -119,34 +193,55 @@ function HeroMock() {
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div className="topo pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-10">
+      <div className="mx-auto grid max-w-[1320px] items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 sm:pb-20 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-10 lg:pt-20 lg:pb-24 xl:gap-16">
         <div>
-          <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-forest/20 bg-paper/80 px-3 py-1.5 text-[11px] font-bold text-forest">
-            <span className="relative flex h-2 w-2"><span className="pulse-dot absolute inline-flex h-full w-full rounded-full bg-forest opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-forest" /></span>
-            Cosmo Hacks 2026 · Middle/High School division
-          </div>
-          <h1 className="mt-5 font-display text-[3.35rem] leading-[0.92] tracking-[-0.02em] text-ink sm:text-[4.8rem] lg:text-[5.25rem]">
-            From WhatsApp chaos to a <em className="text-forest">prioritized aid map.</em>
-          </h1>
-          <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-muted sm:text-base">
-            During a flood, the neighbourhood WhatsApp group becomes hundreds of forwards, voice notes and repeated pleas. AidRelay reads the chat, protects residents&apos; identities, and hands your <strong className="font-bold text-ink">posko volunteers</strong> a short list of who needs help first — and where.
+          <p data-hero-meta className="flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-[11px] font-bold tracking-[0.16em] uppercase">
+            <span className="text-forest">Flood triage for neighbourhood posts</span>
+            <span className="hidden h-px w-8 bg-line-strong sm:block" aria-hidden="true" />
+            <span className="text-muted">Cosmo Hacks 2026</span>
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <a href="#workspace" className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-bold text-white shadow-[0_16px_30px_-16px_rgba(15,92,75,0.9)] transition hover:bg-forest-deep">
+
+          <h1 className="mt-6 font-display text-[clamp(2.85rem,7vw,6.3rem)] leading-[0.88] font-black tracking-[-0.045em] text-ink">
+            <span className="block overflow-hidden pb-[0.04em]">
+              <span data-hero-line className="block">The group chat</span>
+            </span>
+            <span className="block overflow-hidden pb-[0.04em]">
+              <span data-hero-line className="block">is not a</span>
+            </span>
+            <span className="block overflow-hidden pb-[0.04em]">
+              <span data-hero-line className="block text-forest">
+                triage queue<span className="text-clay">.</span>
+              </span>
+            </span>
+          </h1>
+
+          <p data-hero-meta className="mt-6 max-w-[54ch] text-[16px] leading-[1.65] text-muted sm:text-[17px]">
+            Flood reports arrive as forwards, prayers, and repeated pleas. AidRelay turns the WhatsApp group your{" "}
+            <strong className="font-semibold text-ink">posko volunteers</strong> already use into a redacted,
+            deduplicated list of who needs help first — and where.
+          </p>
+
+          <div data-hero-meta className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a href="#workspace" className="btn btn-primary min-h-12 px-5 text-[15px]">
               Open the triage workspace <ArrowDown className="h-4 w-4" />
             </a>
-            <a href="#how" className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-5 py-3.5 text-sm font-bold text-ink transition hover:border-forest/40 hover:bg-white">
-              See how it works <ArrowRight className="h-4 w-4" />
+            <a
+              href="#how"
+              className="group inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink underline decoration-line-strong underline-offset-[6px] transition-colors hover:decoration-forest"
+            >
+              See how it works
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </a>
           </div>
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-muted">
-            <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-forest" /> Redacted in your browser</span>
-            <span className="inline-flex items-center gap-1.5"><LockKeyhole className="h-4 w-4 text-forest" /> No login, no database</span>
-            <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-forest" /> Human confirms every dispatch</span>
+
+          <div data-hero-meta className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-line-strong pt-4 text-[10px] font-bold tracking-[0.1em] text-muted uppercase sm:text-[11px]">
+            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-forest" aria-hidden="true" /> Redacted in-browser</span>
+            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-forest" aria-hidden="true" /> No login, no database</span>
+            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-clay" aria-hidden="true" /> Human-confirmed, never auto-dispatched</span>
           </div>
         </div>
-        <HeroMock />
+
+        <DispatchSheet />
       </div>
     </section>
   );
@@ -159,17 +254,50 @@ function EvidenceStrip() {
     { value: "Jan 2027", label: "predicted peak of the rainy season; Tangerang flooded and closed schools in Jan 2026", source: "BMKG; Pemkot Tangerang" },
   ];
   return (
-    <section className="border-y border-line bg-paper/60">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-3">
+    <section className="border-y border-line-strong bg-paper-2/60">
+      <div className="mx-auto grid max-w-[1320px] gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[150px_repeat(3,minmax(0,1fr))] lg:gap-10 lg:py-10">
+        <p className="font-display text-[11px] leading-relaxed font-bold tracking-[0.18em] uppercase">
+          <span className="block text-forest">Why now</span>
+          <span className="mt-1 block text-muted">Dec 2026</span>
+        </p>
         {stats.map((s) => (
-          <div key={s.value} className="flex gap-4">
-            <p className="min-w-[92px] font-display text-3xl leading-none text-forest">{s.value}</p>
-            <div>
-              <p className="text-xs leading-relaxed font-semibold text-ink">{s.label}</p>
-              <p className="mt-1 text-[10px] font-medium text-muted">{s.source}</p>
-            </div>
+          <div key={s.value} className="border-t border-ink/70 pt-3">
+            <p className="num font-display text-4xl leading-none font-extrabold tracking-[-0.03em] text-ink">{s.value}</p>
+            <p className="mt-2 text-[13px] leading-snug font-medium text-ink">{s.label}</p>
+            <p className="mt-1.5 text-[10px] font-medium tracking-[0.08em] text-muted uppercase">{s.source}</p>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function StatementBand() {
+  return (
+    <section className="bg-forest-deep text-paper">
+      <div className="mx-auto max-w-[1320px] px-5 py-20 sm:px-8 sm:py-28">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-paper/20 pb-4">
+          <p className="font-display text-[11px] font-bold tracking-[0.18em] text-[#f2b38a] uppercase">02 / The gap</p>
+          <p className="font-display text-[10px] font-semibold tracking-[0.14em] text-paper/45 uppercase">
+            Not another flood map · Not a chatbot
+          </p>
+        </div>
+        <p className="mt-10 max-w-5xl font-display text-[clamp(2rem,4.8vw,4.1rem)] leading-[1.02] font-bold tracking-[-0.035em]">
+          {STATEMENT.split(" ").map((word, i) => (
+            <span key={`${word}-${i}`}>
+              <span data-fill-word style={{ "--i": i } as React.CSSProperties} className="inline-block text-paper">{word}</span>{" "}
+            </span>
+          ))}
+        </p>
+        <div className="mt-10 flex max-w-4xl flex-col gap-4 border-t border-paper/20 pt-5 text-[13px] leading-relaxed text-paper/65 sm:flex-row sm:justify-between sm:gap-10">
+          <p className="max-w-md">
+            AidRelay sits between the noise and the volunteers: messages become cases, duplicates fold together, and a
+            person decides what happens next.
+          </p>
+          <p className="num shrink-0 font-display text-[11px] font-bold tracking-[0.16em] text-paper/45 uppercase">
+            01 inbox → 01 queue
+          </p>
+        </div>
       </div>
     </section>
   );
@@ -177,37 +305,71 @@ function EvidenceStrip() {
 
 function HowItWorks() {
   const steps = [
-    { icon: MessageSquareText, n: "01", title: "Paste the chat you already have", body: "No new app for residents to install and no WhatsApp Business API. Copy the group chat or upload a .txt export — greetings, forwards, duplicates and all." },
-    { icon: ShieldCheck, n: "02", title: "Redact, then review", body: "Phone numbers, 16-digit IDs, house numbers and names are masked before anything leaves your browser. Skim the preview and click any extra word to mask it yourself." },
-    { icon: Sparkles, n: "03", title: "Get a queue, not a transcript", body: "An LLM (or the built-in rules fallback) pulls out the need, place, vulnerable groups and urgency. Duplicate reports fold into one case; the score shows exactly why it ranks where it does." },
-    { icon: Map, n: "04", title: "Act, then reply in the group", body: "Assign a volunteer, mark progress, correct a pin, and copy a clean priority summary back into WhatsApp so everyone sees what is still open." },
+    {
+      n: "01",
+      title: "Paste the chat you already have",
+      body: "Copy the group chat or upload a .txt export. No new app for residents, no WhatsApp Business API. Greetings, forwards, duplicates and all.",
+    },
+    {
+      n: "02",
+      title: "Redact, then review every message",
+      body: "Phone numbers, 16-digit IDs, house numbers and names are masked before anything leaves the browser. Click any extra word to mask it yourself.",
+    },
+    {
+      n: "03",
+      title: "Get a ranked queue, not a transcript",
+      body: "An LLM — or the built-in rules fallback — pulls out the need, place, vulnerable groups and urgency. Duplicate reports fold into one case, with the score shown in the open.",
+    },
+    {
+      n: "04",
+      title: "Act, then reply in the group",
+      body: "Assign a volunteer, mark progress, correct a pin, and copy a clean priority summary back into WhatsApp so everyone sees what is still open.",
+    },
+  ];
+  const points = [
+    "Transparent P1/P2/P3 scoring",
+    "Same-household dedupe, not whole-area merges",
+    "Manual split, merge and pin correction",
+    "Export back to WhatsApp",
   ];
   return (
-    <section id="how" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-      <div className="max-w-2xl">
-        <p className="text-[11px] font-bold tracking-[0.18em] text-forest uppercase">How it works</p>
-        <h2 className="mt-3 font-display text-4xl leading-[1.02] text-ink sm:text-5xl">A triage layer for the group chat your posko already uses.</h2>
-        <p className="mt-4 text-sm leading-relaxed text-muted sm:text-base">
-          AidRelay is not another flood map and not a chatbot. It sits between the noise and the volunteers: turning the messages residents already send into structured cases, with a human deciding what happens next.
+    <section id="how" className="mx-auto max-w-[1320px] px-5 py-20 sm:px-8 sm:py-28">
+      <div data-reveal className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-end lg:gap-16">
+        <div>
+          <p className="kicker">03 / How it works</p>
+          <h2 className="mt-4 max-w-xl font-display text-[clamp(2.4rem,4.6vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-ink">
+            From forwarded plea to a case someone owns.
+          </h2>
+        </div>
+        <p className="max-w-xl text-[15px] leading-relaxed text-muted lg:justify-self-end">
+          AidRelay is not another flood map and not a chatbot. It is the triage step between the group chat residents
+          already use and the volunteers deciding where to go next.
         </p>
       </div>
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+      <ol className="mt-12 border-t border-ink">
         {steps.map((s) => (
-          <div key={s.n} className="flex flex-col rounded-[24px] border border-line bg-paper p-5 shadow-[0_18px_44px_-34px_rgba(21,35,31,0.5)]">
-            <div className="flex items-center justify-between">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-forest text-white"><s.icon className="h-5 w-5" /></span>
-              <span className="font-display text-2xl text-forest/35">{s.n}</span>
-            </div>
-            <h3 className="mt-4 text-base leading-snug font-extrabold text-ink">{s.title}</h3>
-            <p className="mt-2 text-xs leading-relaxed text-muted">{s.body}</p>
-          </div>
+          <li
+            key={s.n}
+            data-reveal
+            className="grid gap-2 border-b border-line-strong py-6 sm:grid-cols-[56px_minmax(0,260px)_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[80px_minmax(0,340px)_minmax(0,1fr)] lg:gap-10 lg:py-8"
+          >
+            <span className="num font-display text-[13px] font-bold text-forest">{s.n}</span>
+            <h3 className="font-display text-2xl leading-[1.05] font-bold tracking-[-0.025em] text-ink sm:text-[26px]">
+              {s.title}
+            </h3>
+            <p className="max-w-2xl text-[14px] leading-[1.7] text-muted">{s.body}</p>
+          </li>
         ))}
-      </div>
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-dashed border-forest/25 bg-paper/60 px-5 py-4 text-xs font-semibold text-muted">
-        <span className="inline-flex items-center gap-1.5 text-forest"><Check className="h-4 w-4" /> Transparent P1/P2/P3 scoring</span>
-        <span className="inline-flex items-center gap-1.5 text-forest"><Check className="h-4 w-4" /> Same-household dedupe, not &ldquo;everything in one area&rdquo;</span>
-        <span className="inline-flex items-center gap-1.5 text-forest"><Check className="h-4 w-4" /> Manual split, merge and pin correction</span>
-        <span className="inline-flex items-center gap-1.5 text-forest"><Check className="h-4 w-4" /> Export back to WhatsApp</span>
+      </ol>
+
+      <div data-reveal className="mt-8 grid gap-3 text-[12px] font-semibold text-ink sm:grid-cols-2 lg:grid-cols-4">
+        {points.map((p) => (
+          <p key={p} className="flex items-start gap-2">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" />
+            <span>{p}</span>
+          </p>
+        ))}
       </div>
     </section>
   );
@@ -215,55 +377,94 @@ function HowItWorks() {
 
 function WorkspaceSection() {
   return (
-    <section id="workspace" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:px-6 sm:pb-20">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-bold tracking-[0.18em] text-clay uppercase">Live workspace · no login</p>
-          <h2 className="mt-3 font-display text-4xl leading-[1.02] text-ink sm:text-5xl">Try it with a flood chat.</h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">Click <strong className="font-bold text-ink">Load sample chat</strong> to see 50 synthetic messages turn into a prioritized aid queue. Your workspace is stored only in this browser.</p>
+    <section id="workspace" className="scroll-mt-20 border-t border-line-strong bg-paper-2/45">
+      <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-8 sm:py-24">
+        <div data-reveal className="mb-8 grid gap-5 px-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div>
+            <p className="kicker">04 / Live workspace</p>
+            <h2 className="mt-4 font-display text-[clamp(2.4rem,4.6vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-ink">
+              Try it with a flood chat.
+            </h2>
+            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">
+              Click <strong className="font-semibold text-ink">Load sample chat</strong> to watch 50 synthetic messages
+              become a prioritized aid queue. No login; the workspace stays in this browser.
+            </p>
+          </div>
+          <p className="inline-flex items-center gap-2 font-display text-[11px] font-bold tracking-[0.14em] text-muted uppercase">
+            <Clock3 className="h-4 w-4 text-forest" aria-hidden="true" /> Demo takes ~30 seconds
+          </p>
         </div>
-        <div className="inline-flex items-center gap-2 self-start rounded-full border border-line bg-paper px-3.5 py-2 text-[11px] font-bold text-muted sm:self-auto">
-          <Clock3 className="h-3.5 w-3.5 text-forest" /> Demo takes ~30 seconds
-        </div>
+        <Workspace />
       </div>
-      <Workspace />
     </section>
   );
 }
 
 function PrivacySection() {
   const promises = [
-    { icon: LockKeyhole, title: "Redaction happens before the network", body: "Phone numbers, 16-digit NIK/KK, house/block numbers, sender names and sender mentions are replaced with tokens in the browser. Only the redacted text is sent to the extraction endpoint." },
-    { icon: ShieldCheck, title: "Stateless server, no message logs", body: "The API route forwards redacted text to the configured LLM and returns structured JSON. It does not write chats to a database or log message content. API keys stay server-side." },
-    { icon: FileText, title: "Your workspace stays on your device", body: "Cases, notes and assignments live in IndexedDB in this browser. There is no account and no cloud sync; export/import JSON is there for backups and handover." },
-    { icon: HeartHandshake, title: "Human-in-the-loop by design", body: "AidRelay never auto-dispatches. Low-confidence locations are flagged, scores can be edited, merges can be split, and every action is reversible except deletion." },
+    {
+      icon: LockKeyhole,
+      title: "Redaction happens before the network",
+      body: "Phone numbers, 16-digit NIK/KK, house/block numbers, sender names and sender mentions are replaced with tokens in the browser. Only the redacted text is sent to the extraction endpoint.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Stateless server, no message logs",
+      body: "The API route forwards redacted text to the configured LLM and returns structured JSON. It does not write chats to a database or log message content. API keys stay server-side.",
+    },
+    {
+      icon: FileText,
+      title: "Your workspace stays on your device",
+      body: "Cases, notes and assignments live in IndexedDB in this browser. There is no account and no cloud sync; export/import JSON is there for backups and handover.",
+    },
+    {
+      icon: HeartHandshake,
+      title: "Human-in-the-loop by design",
+      body: "AidRelay never auto-dispatches. Low-confidence locations are flagged, scores can be edited, merges can be split, and every action is reversible except deletion.",
+    },
+  ];
+  const limits = [
+    "Automatic redaction does not catch every name, street, plate number or medical detail. The review step exists for a reason.",
+    "Map pins are approximate kelurahan centroids, not house locations. Confirm before sending anyone.",
+    "Without an LLM key configured, the rules fallback runs — useful for demos, less flexible on unusual wording.",
+    "AidRelay is not an emergency service. For life-threatening emergencies, contact local BPBD or call 112 directly.",
   ];
   return (
-    <section id="privacy" className="relative overflow-hidden bg-forest-deep text-[#f3eee4]">
-      <div className="topo pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div>
-          <p className="text-[11px] font-bold tracking-[0.18em] text-[#f2b38a] uppercase">Privacy &amp; trust</p>
-          <h2 className="mt-3 font-display text-4xl leading-[1.02] sm:text-5xl">Built so raw chats never leave the browser.</h2>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#c9d8d3]">
-            In a flood, a leaked NIK or an exposed safe house is a real harm. Privacy is not a policy page here — it is the first step of the pipeline.
+    <section id="privacy" className="bg-ink text-paper">
+      <div className="mx-auto grid max-w-[1320px] gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-20">
+        <div data-reveal>
+          <p className="font-display text-[11px] font-bold tracking-[0.18em] text-[#f2b38a] uppercase">05 / Privacy &amp; trust</p>
+          <h2 className="mt-4 max-w-xl font-display text-[clamp(2.4rem,4.8vw,4.2rem)] leading-[0.95] font-extrabold tracking-[-0.04em]">
+            Raw chats never leave the browser.
+          </h2>
+          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-paper/70">
+            In a flood, a leaked NIK or an exposed safe house is a real harm. Privacy is not a policy page here — it is
+            the first step of the pipeline.
           </p>
-          <div className="mt-7 rounded-[22px] border border-[#f2b38a]/35 bg-black/15 p-5">
-            <p className="flex items-center gap-2 text-sm font-extrabold text-[#f2b38a]"><TriangleAlert className="h-4 w-4" /> Honest limits</p>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#d7e3df]">
-              <li>• Automatic redaction does not catch every name, street, plate number or medical detail. The review step exists for a reason.</li>
-              <li>• Map pins are approximate kelurahan centroids, not house locations. Confirm before sending anyone.</li>
-              <li>• Without an LLM key configured, the rules fallback runs — useful for demos, less flexible on unusual wording.</li>
-              <li>• AidRelay is not an emergency service. For life-threatening emergencies, contact local BPBD / 112 directly.</li>
-            </ul>
+          <div className="mt-8 border border-[#f2b38a]/40 p-5">
+            <p className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.14em] text-[#f2b38a] uppercase">
+              <TriangleAlert className="h-4 w-4" aria-hidden="true" /> Honest limits
+            </p>
+            <ol className="mt-4 space-y-3 text-[13px] leading-relaxed text-paper/75">
+              {limits.map((limit, i) => (
+                <li key={limit} className="flex gap-3">
+                  <span className="num shrink-0 font-display text-[11px] font-bold text-paper/40">0{i + 1}</span>
+                  <span>{limit}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {promises.map((p) => (
-            <div key={p.title} className="rounded-[22px] border border-white/12 bg-white/[0.06] p-5 backdrop-blur-sm">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f3eee4] text-forest"><p.icon className="h-5 w-5" /></span>
-              <h3 className="mt-4 text-sm font-extrabold text-white">{p.title}</h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#c9d8d3]">{p.body}</p>
+
+        <div data-reveal className="border-t border-paper/25">
+          {promises.map((p, i) => (
+            <div key={p.title} className="grid gap-3 border-b border-paper/20 py-6 sm:grid-cols-[36px_24px_minmax(0,1fr)] sm:gap-4 sm:py-7">
+              <span className="num font-display text-[11px] font-bold text-paper/40">0{i + 1}</span>
+              <p.icon className="h-5 w-5 text-[#f2b38a]" aria-hidden="true" />
+              <div>
+                <h3 className="font-display text-xl leading-tight font-bold tracking-[-0.02em] text-paper">{p.title}</h3>
+                <p className="mt-2 max-w-xl text-[13px] leading-[1.7] text-paper/65">{p.body}</p>
+              </div>
             </div>
           ))}
         </div>
@@ -272,53 +473,99 @@ function PrivacySection() {
   );
 }
 
-function MetricBar({ label, value, detail }: { label: string; value: number; detail: string }) {
-  const pct = Math.round(value * 100);
-  return (
-    <div className="rounded-2xl border border-line bg-paper p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs font-extrabold text-ink">{label}</p>
-        <p className="font-display text-3xl leading-none text-forest">{pct}%</p>
-      </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#e7e0d2]">
-        <div className="h-full rounded-full bg-forest" style={{ width: `${Math.max(2, pct)}%` }} />
-      </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-muted">{detail}</p>
-    </div>
-  );
-}
-
 function EvaluationSection() {
   const e = evalResults;
+  const pct = (value: number) => `${(value * 100).toFixed(1).replace(/\.0$/, "")}%`;
+  const rows = [
+    {
+      label: "Report filter · F1",
+      value: e.filter.f1,
+      detail: `Precision ${pct(e.filter.precision)} · recall ${pct(e.filter.recall)} · ${e.filter.tp} true positives, ${e.filter.fp} false positives`,
+    },
+    {
+      label: "Urgency accuracy",
+      value: e.urgency.accuracy,
+      detail: `${e.urgency.correct} of ${e.urgency.total} reports classified immediate / urgent / routine`,
+    },
+    {
+      label: "Needs extraction · F1",
+      value: e.needs.f1,
+      detail: `Micro-averaged over ${e.needs.tp} need tags · precision ${pct(e.needs.precision)} · recall ${pct(e.needs.recall)}`,
+    },
+    {
+      label: "Location match accuracy",
+      value: e.location.accuracy,
+      detail: `${e.location.correct} of ${e.location.total} place-labelled reports resolved to the right kelurahan`,
+    },
+    {
+      label: "Duplicate detection · F1",
+      value: e.dedupe.f1,
+      detail: `Pairwise over labelled reports · ${e.dedupe.tp} true duplicate pairs, ${e.dedupe.fp} false merges`,
+    },
+  ];
   return (
-    <section id="evaluation" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-        <div>
-          <p className="text-[11px] font-bold tracking-[0.18em] text-forest uppercase">Evaluation</p>
-          <h2 className="mt-3 font-display text-4xl leading-[1.02] text-ink sm:text-5xl">Measured on a synthetic dev set — not a victory lap.</h2>
-          <p className="mt-4 text-sm leading-relaxed text-muted">
-            We hand-labeled {e.dataset.labeled} of {e.dataset.messages} synthetic WhatsApp messages, including {e.dataset.trueReports} real aid requests and {e.clusters.mergedDuplicates} duplicate clusters. The numbers below come from the deterministic rules extractor, run by <code className="rounded bg-paper px-1.5 py-0.5 text-xs">npm run eval</code>.
+    <section id="evaluation" className="mx-auto max-w-[1320px] px-5 py-20 sm:px-8 sm:py-28">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
+        <div data-reveal>
+          <p className="kicker">06 / Evaluation</p>
+          <h2 className="mt-4 max-w-lg font-display text-[clamp(2.3rem,4.2vw,3.7rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-ink">
+            Measured on a synthetic dev set — not a victory lap.
+          </h2>
+          <p className="mt-5 max-w-lg text-[14px] leading-[1.7] text-muted">
+            We hand-labeled {e.dataset.labeled} of {e.dataset.messages} synthetic WhatsApp messages, including{" "}
+            {e.dataset.trueReports} true aid requests and {e.clusters.mergedDuplicates} duplicate pairs. The numbers come
+            from the deterministic rules extractor, run by{" "}
+            <code className="rounded-[2px] bg-paper-2 px-1.5 py-0.5 font-mono text-[12px] text-ink">npm run eval</code>.
           </p>
-          <div className="mt-5 rounded-2xl border border-[#ecd2a0] bg-[#fbf6e9] p-4 text-xs leading-relaxed text-[#74511a]">
-            <strong className="font-extrabold">Read this carefully.</strong> The rules and labels were refined together, so these scores show development-set fit, not generalization to unseen chats. The LLM path changes the extractor; this table is not a claim about its accuracy. Real-flood use needs a held-out set and volunteer review — which is exactly why every case stays editable.
+          <div className="mt-5 border-l-2 border-amber bg-[#f1e8d3] px-4 py-3 text-[12px] leading-relaxed text-[#65470f]">
+            <strong className="font-bold">Read this carefully.</strong> The rules and labels were refined together, so
+            these scores show development-set fit, not generalization to unseen chats. The LLM path changes the
+            extractor; this table is not a claim about its accuracy. Real-flood use needs a held-out set and volunteer
+            review — which is exactly why every case stays editable.
           </div>
-          <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-bold">
-            <span className="rounded-full border border-line bg-paper px-3 py-1.5 text-ink">{e.dataset.labeled} labeled messages</span>
-            <span className="rounded-full border border-line bg-paper px-3 py-1.5 text-ink">{e.dataset.trueReports} true reports</span>
-            <span className="rounded-full border border-line bg-paper px-3 py-1.5 text-ink">{e.clusters.total} cases after dedupe</span>
-            <span className="rounded-full border border-line bg-paper px-3 py-1.5 text-ink">{e.priorityBands.P1} P1 · {e.priorityBands.P2} P2 · {e.priorityBands.P3} P3</span>
-          </div>
+          <p className="num mt-5 text-[11px] leading-relaxed font-semibold tracking-[0.08em] text-muted uppercase">
+            {e.dataset.labeled} labeled · {e.dataset.trueReports} true reports · {e.clusters.total} cases ·{" "}
+            {e.priorityBands.P1} P1 / {e.priorityBands.P2} P2 / {e.priorityBands.P3} P3
+          </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <MetricBar label="Report filter · F1" value={e.filter.f1} detail={`Precision ${(e.filter.precision * 100).toFixed(1)}% · Recall ${(e.filter.recall * 100).toFixed(1)}% · ${e.filter.tp} true positives, ${e.filter.fp} false positives`} />
-          <MetricBar label="Urgency accuracy" value={e.urgency.accuracy} detail={`${e.urgency.correct} of ${e.urgency.total} reports classified immediate / urgent / routine`} />
-          <MetricBar label="Needs extraction · F1" value={e.needs.f1} detail={`Micro-averaged over needs tags: precision ${(e.needs.precision * 100).toFixed(1)}%, recall ${(e.needs.recall * 100).toFixed(1)}%`} />
-          <MetricBar label="Location match accuracy" value={e.location.accuracy} detail={`${e.location.correct} of ${e.location.total} place-labeled reports resolved to the right kelurahan; unlabeled-location reports are flagged separately`} />
-          <MetricBar label="Duplicate detection · F1" value={e.dedupe.f1} detail={`Pairwise over labeled reports: ${e.dedupe.tp} true duplicate pairs, ${e.dedupe.fp} false merges`} />
-          <div className="rounded-2xl border border-line bg-forest p-4 text-[#f3eee4]">
-            <p className="text-xs font-extrabold">How to reproduce</p>
-            <p className="mt-2 text-[11px] leading-relaxed text-[#c9d8d3]">Run <code className="rounded bg-black/20 px-1.5 py-0.5">npm run eval</code> to regenerate <code className="rounded bg-black/20 px-1.5 py-0.5">src/data/eval-results.json</code>, shown live on this page. <code className="rounded bg-black/20 px-1.5 py-0.5">npm test</code> covers parser, redaction, gazetteer, scoring, dedupe and schema.</p>
-            <p className="mt-3 text-[10px] text-[#f2b38a]">A rule-based fallback scoring well on its own dev set is expected — judge us on the pipeline, not just the table.</p>
+
+        <div data-reveal>
+          <table className="w-full border-collapse text-left">
+            <caption className="sr-only">Rules extractor evaluation on the synthetic development set</caption>
+            <thead>
+              <tr className="border-y border-ink font-display text-[10px] tracking-[0.14em] text-muted uppercase">
+                <th scope="col" className="py-3 pr-3 font-bold">Metric</th>
+                <th scope="col" className="py-3 pr-3 font-bold">Score</th>
+                <th scope="col" className="hidden py-3 font-bold sm:table-cell">Basis</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.label} className="border-b border-line-strong align-baseline">
+                  <th scope="row" className="py-4 pr-3 text-[13px] font-semibold text-ink">
+                    {r.label}
+                    <span className="mt-1 block text-[11px] leading-relaxed font-normal text-muted sm:hidden">{r.detail}</span>
+                  </th>
+                  <td className="num py-4 pr-3 align-baseline font-display text-[26px] leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap text-forest">
+                    {pct(r.value)}
+                  </td>
+                  <td className="hidden py-4 text-[12px] leading-relaxed text-muted sm:table-cell">{r.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="mt-6 border border-line-strong bg-paper-2/50 p-4">
+            <p className="font-display text-[11px] font-bold tracking-[0.14em] text-ink uppercase">Reproduce</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-muted">
+              Run{" "}
+              <code className="rounded-[2px] bg-ink px-1.5 py-0.5 font-mono text-[11px] text-paper">npm run eval</code>{" "}
+              to regenerate the results shown live on this page.{" "}
+              <code className="rounded-[2px] bg-ink px-1.5 py-0.5 font-mono text-[11px] text-paper">npm test</code>{" "}
+              covers parser, redaction, gazetteer, scoring, dedupe and schema.
+            </p>
+            <p className="mt-3 text-[11px] leading-relaxed text-[#65470f]">
+              A rule-based fallback scoring well on its own dev set is expected — judge the pipeline, not just the table.
+            </p>
           </div>
         </div>
       </div>
@@ -328,28 +575,37 @@ function EvaluationSection() {
 
 function Footer() {
   return (
-    <footer className="mt-auto border-t border-white/10 bg-ink text-[#d7e3df]">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
+    <footer className="mt-auto bg-ink text-paper">
+      <div className="mx-auto grid max-w-[1320px] gap-8 px-5 py-12 sm:px-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.5fr)_minmax(0,0.7fr)]">
         <div className="max-w-sm">
-          <div className="flex items-center gap-2.5 text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#f3eee4] text-forest">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true"><path d="M4 8.5c4.8 0 4.8 7 9.6 7 2.4 0 3.6-1.4 5.4-4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /><circle cx="19" cy="11.5" r="1.6" fill="#d95d39" /></svg>
-            </span>
-            <span className="font-extrabold tracking-[-0.02em]">AidRelay</span>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-[#9fb3ac]">From WhatsApp chaos to a prioritized aid map. Built solo for Cosmo Hacks 2026 (Middle/High School division). Not an emergency dispatch service — in a life-threatening emergency, call 112 or your local BPBD.</p>
+          <Logo light />
+          <p className="mt-4 text-[12px] leading-relaxed text-paper/60">
+            From WhatsApp chaos to a prioritized aid map. Built solo for Cosmo Hacks 2026 (Middle/High School division).
+            Not an emergency dispatch service — in a life-threatening emergency, call 112 or your local BPBD.
+          </p>
         </div>
-        <div className="flex flex-wrap gap-x-10 gap-y-4 text-xs">
-          <div className="space-y-2">
-            <p className="text-[10px] font-bold tracking-[0.16em] text-[#7f9890] uppercase">Project</p>
-            <a href="#workspace" className="block font-semibold text-white/90 hover:text-[#f2b38a]">Triage workspace</a>
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-white/90 hover:text-[#f2b38a]">GitHub repository <ArrowUpRight className="h-3.5 w-3.5" /></a>
-            <a href="#evaluation" className="block font-semibold text-white/90 hover:text-[#f2b38a]">Evaluation method</a>
+        <div>
+          <p className="font-display text-[10px] font-bold tracking-[0.16em] text-paper/40 uppercase">Project</p>
+          <div className="mt-3 space-y-2 text-[13px] font-medium">
+            <a href="#workspace" className="block text-paper/85 transition-colors hover:text-[#f2b38a]">Triage workspace</a>
+            <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-paper/85 transition-colors hover:text-[#f2b38a]">
+              GitHub repository <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+            <a href="#evaluation" className="block text-paper/85 transition-colors hover:text-[#f2b38a]">Evaluation method</a>
           </div>
-          <div className="max-w-[260px] space-y-2">
-            <p className="text-[10px] font-bold tracking-[0.16em] text-[#7f9890] uppercase">Evidence cited</p>
-            <p className="leading-relaxed text-[#9fb3ac]">BNPB via Kompas (8 Dec 2026) · BMKG seasonal outlook · UNICEF (10 Sep 2026) · Pemkot Tangerang (Jan 2026). See README for links.</p>
-          </div>
+        </div>
+        <div>
+          <p className="font-display text-[10px] font-bold tracking-[0.16em] text-paper/40 uppercase">Evidence cited</p>
+          <p className="mt-3 text-[12px] leading-relaxed text-paper/55">
+            BNPB via Kompas (8 Dec 2026) · BMKG seasonal outlook · UNICEF (10 Sep 2026) · Pemkot Tangerang (Jan 2026).
+            See README for links.
+          </p>
+        </div>
+      </div>
+      <div className="border-t border-paper/10">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-2 px-5 py-4 font-display text-[10px] font-semibold tracking-[0.12em] text-paper/40 uppercase sm:px-8">
+          <span>AidRelay · Cosmo Hacks 2026</span>
+          <span>Redact first · Human confirms</span>
         </div>
       </div>
     </footer>
@@ -358,17 +614,20 @@ function Footer() {
 
 export default function Home() {
   return (
-    <div id="top" className="flex min-h-screen flex-col">
-      <SiteHeader />
-      <main className="flex-1">
-        <Hero />
-        <EvidenceStrip />
-        <HowItWorks />
-        <WorkspaceSection />
-        <PrivacySection />
-        <EvaluationSection />
-      </main>
-      <Footer />
-    </div>
+    <LandingMotion>
+      <div id="top" className="flex min-h-screen flex-col">
+        <SiteHeader />
+        <main className="flex-1">
+          <Hero />
+          <EvidenceStrip />
+          <StatementBand />
+          <HowItWorks />
+          <WorkspaceSection />
+          <PrivacySection />
+          <EvaluationSection />
+        </main>
+        <Footer />
+      </div>
+    </LandingMotion>
   );
 }

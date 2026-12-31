@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --cream: #f3eee4;
-  --paper: #fbf8f2;
-  --ink: #15231f;
-  --forest: #0f5c4b;
-  --forest-deep: #0a4035;
-  --clay: #d95d39;
-  --amber: #c9861f;
-  --sea: #2c8374;
-  --muted: #5d6a63;
-  --line: rgba(21, 35, 31, 0.12);
+  --paper: #f3eee3;
+  --paper-2: #e8e1d2;
+  --ink: #121a17;
+  --forest: #0e4b3c;
+  --forest-deep: #092f27;
+  --clay: #d04d2b;
+  --amber: #a96812;
+  --sea: #1f7a6a;
+  --muted: #58635d;
+  --line: rgba(18, 26, 23, 0.16);
+  --line-strong: rgba(18, 26, 23, 0.34);
 }
 
 @theme inline {
-  --color-cream: var(--cream);
   --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
   --color-ink: var(--ink);
   --color-forest: var(--forest);
   --color-forest-deep: var(--forest-deep);
@@ -24,57 +25,104 @@
   --color-sea: var(--sea);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-instrument), Georgia, serif;
+  --color-line-strong: var(--line-strong);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), "Arial Narrow", ui-sans-serif, sans-serif;
 }
 
 html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 84px;
+  scroll-padding-top: 76px;
+  background: var(--paper);
+
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
   font-family: var(--font-sans);
-  background:
-    radial-gradient(1100px 500px at 85% -10%, rgba(15, 92, 75, 0.10), transparent 65%),
-    radial-gradient(800px 380px at -5% 10%, rgba(217, 93, 57, 0.07), transparent 60%),
-    var(--cream);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 ::selection {
-  background: rgba(15, 92, 75, 0.2);
+  background: rgba(14, 75, 60, 0.22);
 }
 
-button,
-a,
-input,
-textarea,
-select {
-  outline-color: var(--forest);
+button:not(:disabled),
+[role="button"] {
+  cursor: pointer;
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
-select:focus-visible {
+select:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--forest);
   outline-offset: 2px;
 }
 
-.topo {
-  background-image: radial-gradient(rgba(21, 35, 31, 0.09) 1px, transparent 1px);
-  background-size: 18px 18px;
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[4px] border px-4 py-2 text-sm leading-none font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply border-forest bg-forest text-white hover:border-forest-deep hover:bg-forest-deep;
+  }
+
+  .btn-outline {
+    @apply border-line-strong bg-transparent text-ink hover:border-forest hover:bg-paper-2;
+  }
+
+  .btn-ink {
+    @apply border-ink bg-ink text-paper hover:border-forest hover:bg-forest;
+  }
+
+  .btn-icon {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border border-line-strong bg-transparent text-muted transition-colors duration-150 hover:border-forest hover:text-forest;
+  }
+
+  .field {
+    @apply w-full rounded-[4px] border border-line-strong bg-white px-3 py-2.5 text-sm text-ink placeholder:text-muted/65 focus:border-forest;
+  }
+
+  .kicker {
+    @apply font-display text-[11px] font-bold tracking-[0.18em] text-forest uppercase;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .leaflet-container {
   font-family: var(--font-sans);
-  background: #e9e4d8;
+  background: #e6dfd0;
 }
 
 .leaflet-control-attribution {
   font-size: 9px !important;
-  background: rgba(251, 248, 242, 0.86) !important;
+  background: rgba(243, 238, 227, 0.88) !important;
+}
+
+.leaflet-bar {
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+.leaflet-bar a {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border-bottom-color: var(--line) !important;
+  font-family: var(--font-display);
+}
+
+.leaflet-bar a:hover {
+  background: var(--paper-2) !important;
 }
 
 .aid-marker {
@@ -83,45 +131,97 @@ select:focus-visible {
 }
 
 .aid-pin {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px 999px 999px 4px;
-  transform: rotate(-45deg);
-  border: 2.5px solid #fff;
-  box-shadow: 0 6px 16px rgba(21, 35, 31, 0.35);
+  width: 38px;
+  height: 27px;
+  border-radius: 3px;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 0 rgba(18, 26, 23, 0.28);
+  font-family: var(--font-display);
   font-weight: 800;
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   color: #fff;
-  letter-spacing: -0.02em;
+}
+
+.aid-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 9px;
+  height: 9px;
+  background: inherit;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: translateX(-50%) rotate(45deg);
 }
 
 .aid-pin > span {
-  transform: rotate(45deg);
+  position: relative;
+  z-index: 1;
 }
 
 .aid-pin.selected {
-  outline: 3px solid rgba(21, 35, 31, 0.85);
-  outline-offset: 2px;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
-@keyframes aid-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.55; transform: scale(1.35); }
+/* Motion opt-in: non-essential scroll effects only run for visitors who welcome motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    [data-reveal] {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+
+    [data-fill-word] {
+      animation: fill-word linear both;
+      animation-timeline: view();
+      animation-range: entry calc(18% + var(--i, 0) * 1.6%) cover calc(55% + var(--i, 0) * 1.6%);
+    }
+  }
 }
 
-.pulse-dot {
-  animation: aid-pulse 1.6s ease-in-out infinite;
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+}
+
+@keyframes fill-word {
+  from {
+    color: rgba(243, 238, 227, 0.24);
+  }
+  to {
+    color: #f3eee3;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .pulse-dot { animation: none; }
+  /* Slow the loading spinner instead of freezing or hurrying it. */
+  .animate-spin {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Native modal dialogs: contain scroll chaining and style the backdrop. */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(18, 26, 23, 0.6);
 }
 
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgba(21, 35, 31, 0.25) transparent;
+  scrollbar-color: rgba(18, 26, 23, 0.3) transparent;
 }

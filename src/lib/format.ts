@@ -7,9 +7,9 @@ export const BAND_STYLES: Record<Band, { bg: string; text: string; border: strin
 };
 
 export const STATUS_STYLES: Record<Status, string> = {
-  new: "bg-[#f3eee4] text-[#4e5c55] border-[#d9d2c4]",
-  assigned: "bg-[#e6eefb] text-[#274f8c] border-[#b9cdee]",
-  done: "bg-[#e2f0ec] text-[#1d6557] border-[#b1d8cd]",
+  new: "text-[#58635d]",
+  assigned: "text-[#274f8c]",
+  done: "text-[#1d6557]",
 };
 
 export function formatWib(iso: string | undefined, withTime = true): string {
