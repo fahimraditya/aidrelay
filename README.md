@@ -6,6 +6,11 @@ AidRelay is a triage layer for the WhatsApp groups that neighbourhood volunteer 
 
 Built solo for **Cosmo Hacks 2026** (Middle/High School division).
 
+- **Live demo:** https://aidrelay.vercel.app
+- **Source:** https://github.com/fahimraditya/aidrelay
+
+> The public demo currently runs the built-in **rules fallback** because no LLM provider key is attached to the Vercel deployment. The LLM path (`AI extraction · LLM`) is implemented and was verified locally against an OpenAI-compatible gateway; add the three env variables below on Vercel to enable it there.
+
 ![AidRelay landing page](docs/screenshots/landing.png)
 
 ## The problem
@@ -196,7 +201,7 @@ The endpoint must be OpenAI-compatible (`POST {LLM_API_BASE}/chat/completions`).
 
 ### Deploy
 
-The app is a standard Next.js App Router project and deploys to Vercel with no extra configuration. Add `LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL` in the Vercel project settings to enable the LLM path; otherwise the deployment runs the rules fallback. A local gateway such as `http://127.0.0.1:31415/v1` is not reachable from Vercel — use a publicly reachable provider there.
+The app is a standard Next.js App Router project and deploys to Vercel with no extra configuration. The live demo at https://aidrelay.vercel.app was deployed with `vercel --prod`. Add `LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL` in the Vercel project settings to enable the LLM path; otherwise the deployment runs the rules fallback. A local gateway such as `http://127.0.0.1:31415/v1` is not reachable from Vercel — use a publicly reachable provider there.
 
 ## Known limitations and what was not built
 
