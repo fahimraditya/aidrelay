@@ -2,7 +2,7 @@
 
 **From WhatsApp chaos to a prioritized aid map.**
 
-AidRelay is a triage layer for the WhatsApp groups that neighbourhood volunteer posts (*posko*) already use during a flood. Paste the group chat, review the automatic redactions, and get a deduplicated, scored, mappable aid queue — plus a clean summary to copy back into WhatsApp.
+AidRelay is a triage layer for the WhatsApp groups that neighbourhood volunteers already use during a flood. Paste the group chat in Indonesian, English, Spanish or any other language, review the automatic redactions, and get a deduplicated, scored, mappable aid queue — plus a clean summary to copy back into WhatsApp. Three bundled sample chats (Tangerang, Mumbai, Valencia) show it working across languages and regions offline.
 
 Built solo for **Cosmo Hacks 2026** (Middle/High School division).
 
@@ -31,12 +31,12 @@ Existing flood maps show water levels. Chatbots answer questions. Neither turns 
 
 ## What it does
 
-- **Paste / upload / sample.** Paste a WhatsApp chat, upload a `.txt` export, load the 50-message synthetic flood chat, or add a phone report manually.
-- **Redact in the browser, then review.** Phone numbers, 16-digit NIK/KK numbers, house/block numbers, sender names and sender mentions are replaced with tokens before anything is sent. Click any word in the preview to mask it manually.
+- **Paste / upload / sample.** Paste a WhatsApp chat, upload a `.txt` export, load one of three synthetic flood chats (Indonesian Tangerang, English Mumbai, Spanish Valencia), or add a phone report manually.
+- **Redact in the browser, then review.** Phone numbers, email addresses, 16-digit NIK/KK numbers, house/block numbers, sender names and sender mentions are replaced with tokens before anything is sent. Click any word in the preview to mask it manually.
 - **Extract structured requests.** An LLM (any OpenAI-compatible `/chat/completions` endpoint) or the built-in deterministic rules engine extracts needs, vulnerable groups, people count, urgency, location and clarification flags.
-- **Deduplicate the same incident only.** Reports are grouped only when they share a kelurahan, an overlapping need, similar wording and fall within 36 hours. Different households in the same area stay separate. Every merge can be split, and any two cases can be merged manually.
+- **Deduplicate the same incident only.** Reports are grouped only when they share an area, an overlapping need, similar wording and fall within 36 hours. Different households in the same area stay separate. Every merge can be split, and any two cases can be merged manually.
 - **Score transparently.** Each case gets a 0–100 priority score with a visible breakdown and a P1/P2/P3 band.
-- **Work the queue on a map.** Leaflet + OpenStreetMap pins coloured by band, search and filters, a detail panel, editable triage fields, status (New / Assigned / Done), volunteer assignment, team notes, and manual location correction from a Tangerang Raya gazetteer.
+- **Work the queue on a map.** Leaflet + OpenStreetMap pins coloured by band, search and filters, a detail panel, editable triage fields, status (New / Assigned / Done), volunteer assignment, team notes, and location correction: bundled region packs work offline, OpenStreetMap search runs when online, and a manual pin works with no network at all.
 - **Export back to WhatsApp.** Copy a grouped priority summary (status, assignee and notes included) to paste into the group.
 - **Keep it local.** The workspace lives in IndexedDB in the browser. JSON backup export/import is available for handover; there is no account and no server-side database.
 
@@ -69,7 +69,7 @@ flowchart LR
 | Stateless LLM proxy, batching (30 messages), timeout, generic error reasons | Server route | `src/app/api/extract/route.ts` |
 | Coerce drifted model output (enum synonyms, string numbers, missing fields) instead of dropping a batch | Shared | `src/lib/llm-normalize.ts` |
 | Rules fallback extractor | Browser | `src/lib/extractor.ts` |
-| Normalize locations against the Tangerang Raya gazetteer | Browser | `src/lib/gazetteer.ts` |
+| Normalize locations against bundled region packs (Tangerang, Mumbai, Valencia), with OpenStreetMap fallback and pin drop | Browser + `/api/geocode` | `src/lib/gazetteer.ts`, `src/lib/geocode.ts` |
 | Cluster duplicates and apply manual split/merge actions | Browser | `src/lib/dedupe.ts` |
 | Priority rubric + breakdown | Browser | `src/lib/priority.ts` |
 | IndexedDB persistence and JSON backup validation | Browser | `src/lib/db.ts`, `src/lib/backup.ts` |
@@ -90,7 +90,7 @@ flowchart LR
 
 Two reports merge only if **all** of these hold:
 
-- same normalized kelurahan and kecamatan (or same kecamatan when both are kelurahan-level unknown),
+- same normalized area (neighbourhood/colony/barrio, or the district when only that is known),
 - at least one overlapping need,
 - combined token-Jaccard + trigram-Dice similarity of summaries ≥ 0.36,
 - timestamps within 36 hours (missing timestamps skip this check).
@@ -127,7 +127,7 @@ The workspace screenshot shows the LLM extraction path on the 50-message sample 
 **Honest limits:**
 
 - Automatic redaction does **not** catch every name, street address, licence plate, medical detail, or unusual NIK/phone format. The manual review step exists for that reason; do not skip it.
-- Map pins are approximate kelurahan centroids from a 40-entry Tangerang Raya gazetteer, not household locations. Confirm the pin before sending anyone.
+- Map pins are approximate neighbourhood centroids from bundled region packs, or geocoded places from OpenStreetMap, or a user-placed pin. None of these are household locations — confirm the pin before sending anyone.
 - Anything sent to an LLM leaves the browser and is subject to that provider's data policy. Configure a provider you trust with redacted resident data.
 - AidRelay is not an emergency dispatch service and never dispatches automatically. In a life-threatening emergency, call 112 or the local BPBD.
 
@@ -140,18 +140,18 @@ The workspace screenshot shows the LLM extraction path on the 50-message sample 
 
 ## Evaluation
 
-A 50-message synthetic Indonesian flood WhatsApp chat is included (`src/data/sample.ts`): 29 messages are hand-labelled, including 17 true aid requests, 12 non-reports and 4 duplicate pairs. `npm run eval` runs the deterministic rules extractor over that chat at a fixed clock (`31 Dec 2026, 13:00 WIB`) and writes `src/data/eval-results.json`, which the landing page renders live.
+Three synthetic flood WhatsApp chats are included (`src/data/sample.ts`): Indonesian Tangerang (50 messages), English Mumbai (36), and Spanish Valencia (32) — 118 messages total. 97 messages are hand-labelled, including 53 true aid requests and 17 duplicate pairs. `npm run eval` runs the deterministic rules extractor over all three at each chat's fixed clock and writes `src/data/eval-results.json`, which the landing page renders live.
 
 | Metric | Result |
 |---|---|
-| Report filter | Precision 100.0% · Recall 100.0% · **F1 100.0%** (17 TP, 0 FP, 0 FN) |
-| Urgency classification | **94.1%** (16 of 17 reports) |
-| Needs extraction (micro) | Precision 100.0% · Recall 100.0% · **F1 100.0%** (31 tags) |
-| Location match | **100.0%** (16 of 16 place-labelled reports) |
-| Duplicate detection (pairwise) | Precision 100.0% · Recall 100.0% · **F1 100.0%** (4 TP, 0 FP) |
-| Cases after dedupe | 13 (4 duplicates merged) — 6 P1 · 5 P2 · 2 P3 |
+| Report filter | Precision 100.0% · Recall 100.0% · **F1 100.0%** (53 TP, 0 FP, 0 FN) |
+| Urgency classification | **100.0%** (53 of 53 reports) |
+| Needs extraction (micro) | Precision 100.0% · Recall 100.0% · **F1 100.0%** (92 tags) |
+| Location match | **100.0%** (51 of 51 place-labelled reports) |
+| Duplicate detection (pairwise) | Precision 100.0% · Recall 100.0% · **F1 100.0%** (17 TP, 0 FP) |
+| Cases after dedupe | 36 (17 duplicates merged) — 15 P1 · 14 P2 · 7 P3 |
 
-**Read this carefully.** The rules and labels were refined together on the same 50-message dev set, so these numbers show development-set fit — not generalization to unseen chats. The LLM path changes the extractor entirely; this table makes no claim about its accuracy. Real-flood use needs a held-out set, real (consented) chats and volunteer review, which is exactly why every case remains editable.
+**Read this carefully.** The rules and labels were refined together on the same three dev chats, so these numbers show development-set fit — not generalization to unseen chats. The LLM path changes the extractor entirely; this table makes no claim about its accuracy. Real-flood use needs a held-out set, real (consented) chats and volunteer review, which is exactly why every case remains editable.
 
 ![Evaluation section](docs/screenshots/evaluation.png)
 
@@ -208,10 +208,10 @@ The app is a standard Next.js App Router project and deploys to Vercel with no e
 - **Voice notes are not transcribed.** The stretch goal was cut; a transcript would need to be pasted as text.
 - **Screenshots of chats are not OCR'd**, and there is no WhatsApp bot / API integration — AidRelay works on copied text or `.txt` exports.
 - **No accounts, cloud sync or multi-device collaboration.** One workspace per browser; JSON backup is the handover mechanism.
-- **Gazetteer coverage is Tangerang Raya only** (40 kelurahan entries with approximate centroids). Locations outside those entries are flagged for manual confirmation, and the manual pin selector is limited to that gazetteer.
+- **Offline gazetteer coverage is limited to the three bundled region packs.** Anywhere else relies on OpenStreetMap search when online, or on dropping a pin on the map when offline. A report without a confirmed location is flagged for manual confirmation, never silently guessed.
 - **Redaction is pattern-based** for NIK, phone numbers, house numbers and sender names; it can miss unusual formats, street names, plates and medical details. Manual masking is mandatory in the workflow, not optional polish.
 - **No push notifications, routing or dispatch.** AidRelay deliberately stops at a human-confirmed priority list and WhatsApp summary.
-- **The included evaluation is a rules-extractor dev-set check**, not an LLM benchmark or a field study with real posko volunteers. Usability testing with high-school friends and a held-out evaluation remain future work.
+- **The included evaluation is a rules-extractor dev-set check across three synthetic chats**, not an LLM benchmark or a field study with real volunteers. Usability testing with high-school friends and a held-out evaluation remain future work.
 - **The LLM path depends on a configured provider.** Free/rate-limited providers can return 429/503; AidRelay then falls back to rules and says so on screen. Error handling is generic and does not retry automatically.
 
 ## Credits and sources

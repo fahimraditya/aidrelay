@@ -18,13 +18,28 @@ const STOPWORDS = new Set([
   "deh", "nih", "tuh", "kalo", "kalau", "biar", "supaya", "karena", "soalnya", "jadi", "atau",
   "sama", "buat", "dalam", "luar", "atas", "bawah", "orang", "warga", "rumah", "daerah",
   "tempat", "sekarang", "segera", "hari", "jam", "pagi", "siang", "malam", "besok", "info",
+  "the", "and", "for", "from", "with", "this", "that", "these", "those", "have", "has", "had",
+  "are", "was", "were", "our", "we", "us", "my", "me", "you", "your", "they", "them", "their",
+  "there", "here", "been", "being", "will", "would", "can", "could", "should", "not", "but",
+  "still", "need", "needs", "needed", "help", "please", "urgent", "urgently", "immediately",
+  "right", "now", "just", "also", "very", "some", "any", "all", "about", "into", "over",
+  "under", "after", "before", "today", "tonight", "yesterday", "tomorrow", "morning", "evening",
+  "night", "people", "person", "family", "families", "residents", "area", "building", "flat",
+  "floor", "since", "because", "who", "what", "when", "where", "how", "does", "did", "anyone",
+  "someone", "everyone", "know", "update", "thanks", "thank",
+  "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "al", "en", "que", "por",
+  "para", "con", "sin", "se", "su", "sus", "mi", "mis", "nuestro", "nuestra", "es", "son",
+  "está", "están", "estamos", "hay", "muy", "más", "pero", "como", "lo", "le", "les", "ya",
+  "nos", "te", "tu", "tus", "también", "cuando", "donde", "desde", "hasta", "sobre", "entre",
+  "todo", "todos", "todas", "hace", "ser", "tiene", "tenemos", "favor", "gracias", "señor",
+  "señora", "vecino", "vecinos", "familia", "personas", "persona", "estamos", "somos", "aquí",
 ]);
 
 export function contentTokens(text: string): string[] {
   return text
     .toLowerCase()
     .replace(/\[[a-z_]+\]/g, " ")
-    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)
     .filter((t) => t.length >= 3 && !STOPWORDS.has(t));
 }
@@ -62,12 +77,19 @@ export function textSimilarity(a: string, b: string): number {
   return 0.5 * (tokenJaccard(a, b) + trigramDice(a, b));
 }
 
+const placeKey = (s: string | undefined) => (s ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
 export function sameArea(a: Report, b: Report): boolean {
   const la = a.locationNormalized;
   const lb = b.locationNormalized;
   if (!la || !lb) return false;
-  if (la.kelurahan && lb.kelurahan && la.kelurahan === lb.kelurahan && la.kecamatan === lb.kecamatan) return true;
-  return !la.kelurahan && !lb.kelurahan && la.kecamatan === lb.kecamatan;
+  const areaA = placeKey(la.area);
+  const areaB = placeKey(lb.area);
+  const cityA = placeKey(la.city);
+  const cityB = placeKey(lb.city);
+  if (areaA && areaB) return areaA === areaB && cityA === cityB;
+  // One or both only resolved to a city / pin: merge only at city level.
+  return !areaA && !areaB && Boolean(cityA) && cityA === cityB;
 }
 
 export function sharesNeed(a: Report, b: Report): boolean {
@@ -181,7 +203,7 @@ export function buildCase(reportIds: string[], reports: Report[], now: Date): Cl
     locationNormalized,
     locationConfidence: locMember?.locationConfidence ?? Math.max(0, ...members.map((m) => m.locationConfidence)),
     needsClarification: !locationNormalized || members.some((m) => m.needsClarification),
-    clarificationReason: flagged?.clarificationReason ?? (!locationNormalized ? "No confirmed location — set the pin manually." : undefined),
+    clarificationReason: flagged?.clarificationReason ?? (!locationNormalized ? "No confirmed location — search for the place or drop a pin on the map." : undefined),
     sourceTimestamp: primary.sourceTimestamp,
     earliestTimestamp,
     priority,

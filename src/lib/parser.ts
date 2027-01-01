@@ -8,12 +8,39 @@ const DASH_RE =
 // System line: "31/12/26, 08.15 - Budi added you" (no "Sender:" part)
 const SYSTEM_RE = /^\[?\d{1,2}[/.]\d{1,2}[/.]\d{2,4}[,\s]+\d{1,2}[.:]\d{2}/;
 
-function toJakartaIso(
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+/** Offset of `timeZone` from UTC at a given instant, in ms (east positive). */
+function zoneOffsetMs(utcMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(utcMs));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  return asUtc - utcMs;
+}
+
+/** WhatsApp exports wall-clock local time without an offset; interpret it in `timeZone`. */
+export function wallTimeToIso(
   day: string,
   month: string,
   year: string,
   hour: string,
   minute: string,
+  timeZone: string,
 ): string | undefined {
   const d = Number(day);
   const mo = Number(month);
@@ -24,11 +51,20 @@ function toJakartaIso(
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return undefined;
   const check = new Date(Date.UTC(y, mo - 1, d));
   if (check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return undefined;
-  // WhatsApp exports local time; the project targets Jakarta (UTC+7).
-  return new Date(Date.UTC(y, mo - 1, d, h - 7, mi)).toISOString();
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  let offset = zoneOffsetMs(guess, timeZone);
+  // A second pass settles wall times near a daylight-saving transition.
+  const first = guess - offset;
+  const settled = zoneOffsetMs(first, timeZone);
+  if (settled !== offset) offset = settled;
+  return new Date(guess - offset).toISOString();
 }
 
-export function parseWhatsAppChat(raw: string): WaMessage[] {
+/**
+ * `timeZone` is the timezone the chat's timestamps were written in: the
+ * bundled sample's region, or the reader's device timezone for pasted chats.
+ */
+export function parseWhatsAppChat(raw: string, timeZone: string = browserTimeZone()): WaMessage[] {
   const lines = raw.replace(/\r\n?/g, "\n").split("\n");
   const messages: WaMessage[] = [];
   let current: WaMessage | null = null;
@@ -44,7 +80,7 @@ export function parseWhatsAppChat(raw: string): WaMessage[] {
       counter += 1;
       current = {
         id: `m${counter}`,
-        timestamp: toJakartaIso(day, month, year, hour, minute),
+        timestamp: wallTimeToIso(day, month, year, hour, minute, timeZone),
         sender: sender.trim(),
         text: text.trim(),
       };
@@ -70,12 +106,12 @@ export function parseWhatsAppChat(raw: string): WaMessage[] {
 }
 
 /** Rebuild a readable chat from parsed messages (used by the redaction preview). */
-export function formatChatPreview(messages: WaMessage[]): string {
+export function formatChatPreview(messages: WaMessage[], timeZone?: string): string {
   return messages
     .map((m) => {
       const time = m.timestamp
         ? new Date(m.timestamp).toLocaleString("en-GB", {
-            timeZone: "Asia/Jakarta",
+            timeZone: timeZone ?? browserTimeZone(),
             day: "2-digit",
             month: "short",
             hour: "2-digit",

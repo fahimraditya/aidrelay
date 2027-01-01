@@ -65,7 +65,7 @@ function SiteHeader() {
         <a href="#top" aria-label="AidRelay home" className="flex shrink-0 items-center gap-3">
           <Logo />
           <span className="hidden border-l border-line-strong pl-3 font-display text-[10px] font-bold tracking-[0.16em] text-muted uppercase xl:inline-block">
-            Posko triage
+            Flood triage
           </span>
         </a>
         <nav className="hidden items-center gap-7 text-[13px] font-semibold text-muted md:flex" aria-label="Main">
@@ -217,7 +217,7 @@ function Hero() {
 
           <p data-hero-meta className="mt-6 max-w-[54ch] text-[16px] leading-[1.65] text-muted sm:text-[17px]">
             Flood reports arrive as forwards, prayers, and repeated pleas. AidRelay turns the WhatsApp group your{" "}
-            <strong className="font-semibold text-ink">posko volunteers</strong> already use into a redacted,
+            <strong className="font-semibold text-ink">neighbourhood volunteers</strong> already use into a redacted,
             deduplicated list of who needs help first — and where.
           </p>
 
@@ -386,8 +386,8 @@ function WorkspaceSection() {
               Try it with a flood chat.
             </h2>
             <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">
-              Click <strong className="font-semibold text-ink">Load sample chat</strong> to watch 50 synthetic messages
-              become a prioritized aid queue. No login; the workspace stays in this browser.
+              Pick a sample group chat — <strong className="font-semibold text-ink">Indonesian, English or Spanish</strong> — to
+              watch a synthetic flood conversation become a prioritized aid queue. No login; the workspace stays in this browser.
             </p>
           </div>
           <p className="inline-flex items-center gap-2 font-display text-[11px] font-bold tracking-[0.14em] text-muted uppercase">
@@ -425,9 +425,10 @@ function PrivacySection() {
   ];
   const limits = [
     "Automatic redaction does not catch every name, street, plate number or medical detail. The review step exists for a reason.",
-    "Map pins are approximate kelurahan centroids, not house locations. Confirm before sending anyone.",
+    "Map pins are approximate neighbourhood centroids or geocoded places, not house locations. Confirm before sending anyone.",
+    "Place search uses bundled region packs offline and OpenStreetMap when online; a missing place never blocks triage — drop a pin instead.",
     "Without an LLM key configured, the rules fallback runs — useful for demos, less flexible on unusual wording.",
-    "AidRelay is not an emergency service. For life-threatening emergencies, contact local BPBD or call 112 directly.",
+    "AidRelay is not an emergency service. For life-threatening emergencies, contact local emergency services or call 112 directly.",
   ];
   return (
     <section id="privacy" className="bg-ink text-paper">
@@ -495,7 +496,7 @@ function EvaluationSection() {
     {
       label: "Location match accuracy",
       value: e.location.accuracy,
-      detail: `${e.location.correct} of ${e.location.total} place-labelled reports resolved to the right kelurahan`,
+      detail: `${e.location.correct} of ${e.location.total} place-labelled reports resolved to the right neighbourhood or district`,
     },
     {
       label: "Duplicate detection · F1",
@@ -512,9 +513,10 @@ function EvaluationSection() {
             Measured on a synthetic dev set — not a victory lap.
           </h2>
           <p className="mt-5 max-w-lg text-[14px] leading-[1.7] text-muted">
-            We hand-labeled {e.dataset.labeled} of {e.dataset.messages} synthetic WhatsApp messages, including{" "}
-            {e.dataset.trueReports} true aid requests and {e.clusters.mergedDuplicates} duplicate pairs. The numbers come
-            from the deterministic rules extractor, run by{" "}
+            We hand-labeled {e.dataset.labeled} of {e.dataset.messages} synthetic WhatsApp messages across{" "}
+            {e.dataset.samples} flood chats (Indonesian, English and Spanish), including {e.dataset.trueReports} true aid
+            requests and {e.clusters.mergedDuplicates} duplicate pairs. The numbers come from the deterministic rules
+            extractor, run by{" "}
             <code className="rounded-[2px] bg-paper-2 px-1.5 py-0.5 font-mono text-[12px] text-ink">npm run eval</code>.
           </p>
           <div className="mt-5 border-l-2 border-amber bg-[#f1e8d3] px-4 py-3 text-[12px] leading-relaxed text-[#65470f]">

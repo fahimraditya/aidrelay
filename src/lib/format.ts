@@ -1,4 +1,5 @@
-import type { Band, ClusterCase, CaseMeta, Status } from "./types";
+import { locationLabel } from "./gazetteer";
+import { NEED_LABELS, type Band, type ClusterCase, type CaseMeta, type Status } from "./types";
 
 export const BAND_STYLES: Record<Band, { bg: string; text: string; border: string; dot: string; hex: string }> = {
   P1: { bg: "bg-[#fbe6df]", text: "text-[#a3361c]", border: "border-[#e9b3a2]", dot: "bg-[#d95d39]", hex: "#d95d39" },
@@ -12,16 +13,35 @@ export const STATUS_STYLES: Record<Status, string> = {
   done: "text-[#1d6557]",
 };
 
-export function formatWib(iso: string | undefined, withTime = true): string {
+/** Formats in the case's region timezone when known, otherwise the reader's own. */
+export function formatTime(iso: string | undefined, timeZone?: string, withTime = true): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("en-GB", {
-    timeZone: "Asia/Jakarta",
-    day: "numeric",
-    month: "short",
-    ...(withTime ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }),
-  });
+  try {
+    return d.toLocaleString("en-GB", {
+      ...(timeZone ? { timeZone } : {}),
+      day: "numeric",
+      month: "short",
+      ...(withTime ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }),
+    });
+  } catch {
+    return d.toLocaleString("en-GB", { day: "numeric", month: "short", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }) });
+  }
+}
+
+export function timeZoneLabel(iso: string | undefined, timeZone?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    const part = new Intl.DateTimeFormat("en-GB", { ...(timeZone ? { timeZone } : {}), timeZoneName: "short" })
+      .formatToParts(d)
+      .find((p) => p.type === "timeZoneName");
+    return part?.value ?? "";
+  } catch {
+    return "";
+  }
 }
 
 export function formatRelative(iso: string | undefined, now: Date): string {
@@ -36,23 +56,23 @@ export function formatRelative(iso: string | undefined, now: Date): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-export function formatClockWib(now: Date): string {
-  return now.toLocaleString("en-GB", {
-    timeZone: "Asia/Jakarta",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+export function formatClock(now: Date, timeZone?: string): string {
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" };
+  try {
+    return now.toLocaleString("en-GB", { ...(timeZone ? { timeZone } : {}), ...opts });
+  } catch {
+    return now.toLocaleString("en-GB", opts);
+  }
 }
 
 export function buildExportText(cases: ClusterCase[], meta: Record<string, CaseMeta>, now: Date): string {
   const bands: Band[] = ["P1", "P2", "P3"];
   const titles: Record<Band, string> = { P1: "CRITICAL", P2: "HIGH", P3: "ROUTINE" };
   const counts = bands.map((b) => cases.filter((c) => c.priority.band === b).length);
+  const zone = timeZoneLabel(now.toISOString());
   const lines: string[] = [
     "*AIDRELAY — AID PRIORITY SUMMARY*",
-    `${formatClockWib(now)} WIB · ${cases.length} cases (${counts[0]} critical, ${counts[1]} high, ${counts[2]} routine)`,
+    `${formatClock(now)}${zone ? ` ${zone}` : ""} · ${cases.length} cases (${counts[0]} critical, ${counts[1]} high, ${counts[2]} routine)`,
     "Reply to this thread to claim a case. Human confirmation required before dispatch.",
   ];
   for (const band of bands) {
@@ -63,15 +83,13 @@ export function buildExportText(cases: ClusterCase[], meta: Record<string, CaseM
     lines.push("", `*${band} · ${titles[band]}*`);
     group.forEach((c, i) => {
       const m = meta[c.id] ?? { status: "new" as Status };
-      const loc = c.locationNormalized
-        ? [c.locationNormalized.kelurahan, c.locationNormalized.kecamatan, c.locationNormalized.city].filter(Boolean).join(", ")
-        : "LOCATION UNCONFIRMED";
+      const loc = c.locationNormalized ? locationLabel(c.locationNormalized) : "LOCATION UNCONFIRMED";
       const flags = [c.peopleCount ? `${c.peopleCount} people` : null, c.mergedCount > 1 ? `${c.mergedCount} reports merged` : null]
         .filter(Boolean)
         .join(" · ");
       lines.push(
         `${i + 1}. [${c.priority.score}] ${loc} — ${c.summary}`,
-        `   Needs: ${c.needs.join(", ") || "—"}${flags ? ` | ${flags}` : ""}`,
+        `   Needs: ${c.needs.map((n) => NEED_LABELS[n]).join(", ") || "—"}${flags ? ` | ${flags}` : ""}`,
         `   Status: ${m.status}${m.assignedTo ? ` → ${m.assignedTo}` : ""}${m.notes ? ` | Note: ${m.notes}` : ""}`,
       );
     });

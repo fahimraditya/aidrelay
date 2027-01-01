@@ -27,12 +27,13 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { SAMPLE_CHAT } from "@/data/sample";
+import { SAMPLE_CHATS, type ChatSample } from "@/data/sample";
 import { parseBackup, serializeBackup } from "@/lib/backup";
 import { emptyWorkspace, loadWorkspace, saveWorkspace } from "@/lib/db";
 import { buildCases } from "@/lib/dedupe";
-import { buildExportText, BAND_STYLES, formatRelative, formatWib, STATUS_STYLES } from "@/lib/format";
-import { locationFromKelurahan, locationLabel, uniqueLocations } from "@/lib/gazetteer";
+import { buildExportText, BAND_STYLES, formatRelative, formatTime, STATUS_STYLES, timeZoneLabel } from "@/lib/format";
+import { locationLabel } from "@/lib/gazetteer";
+import { reversePlace, searchPlaces, type GeocodePlace } from "@/lib/geocode";
 import { parseWhatsAppChat } from "@/lib/parser";
 import { runExtraction } from "@/lib/pipeline";
 import { maskWord, redactMessages } from "@/lib/redact";
@@ -48,6 +49,7 @@ import {
   type CaseMeta,
   type ClusterAction,
   type ClusterCase,
+  type LocationInfo,
   type Need,
   type RedactionHit,
   type Report,
@@ -72,6 +74,7 @@ type Stage = "input" | "redact" | "results";
 const REDACTION_LABELS: Record<RedactionHit["type"], string> = {
   sender: "Sender names",
   phone: "Phone numbers",
+  email: "Email addresses",
   nik: "ID / NIK numbers",
   house: "House numbers",
   name: "Names in text",
@@ -126,8 +129,10 @@ function useModalDialog() {
 export default function Workspace() {
   const [stage, setStage] = useState<Stage>("input");
   const [raw, setRaw] = useState("");
+  const [chatTimeZone, setChatTimeZone] = useState<string | undefined>(undefined);
   const [draft, setDraft] = useState<WaMessage[]>([]);
   const [hits, setHits] = useState<RedactionHit[]>([]);
+  const [pinPicking, setPinPicking] = useState(false);
   const [ws, setWs] = useState<WorkspaceState>(emptyWorkspace);
   const [hydrated, setHydrated] = useState(false);
   // Deterministic during prerender; set to the real clock after mount.
@@ -212,8 +217,8 @@ export default function Workspace() {
     return counts;
   }, [hits]);
 
-  function prepare(rawInput: string) {
-    const msgs = parseWhatsAppChat(rawInput);
+  function prepare(rawInput: string, timeZone: string | undefined = chatTimeZone) {
+    const msgs = parseWhatsAppChat(rawInput, timeZone);
     if (!msgs.length) {
       setToast("No messages found. Paste a WhatsApp chat first.");
       return;
@@ -268,8 +273,10 @@ export default function Workspace() {
       setSelectedId(null);
       setNow(new Date());
       setRaw("");
+      setChatTimeZone(undefined);
       setDraft([]);
       setHits([]);
+      setPinPicking(false);
       setToast(newReports.length ? `${newReports.length} aid request${newReports.length > 1 ? "s" : ""} added.` : "No actionable aid requests found in this chat.");
     } catch {
       setToast("Triage failed unexpectedly. Your existing workspace was not changed.");
@@ -395,17 +402,44 @@ export default function Workspace() {
   function setReviewEmpty() {
     setStage("input");
     setRaw("");
+    setChatTimeZone(undefined);
     setDraft([]);
     setHits([]);
+    setPinPicking(false);
   }
 
   function startNewChat() {
     setStage("input");
     setRaw("");
+    setChatTimeZone(undefined);
     setDraft([]);
     setHits([]);
+    setPinPicking(false);
     window.setTimeout(() => document.getElementById("workspace")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   }
+
+  async function handleMapPick(lat: number, lng: number) {
+    if (!selected) return;
+    setPinPicking(false);
+    const { location } = await reversePlace(lat, lng);
+    updateCase(selected, {
+      locationNormalized: location,
+      locationText: location.area ?? location.city ?? `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+      locationConfidence: 1,
+      needsClarification: false,
+      clarificationReason: undefined,
+    });
+    setToast("Pin set on the map.");
+  }
+
+  useEffect(() => {
+    if (!pinPicking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPinPicking(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pinPicking]);
 
   const source = ws.extractionSource;
   const isRulesOnly = source === "rules" || source === "manual";
@@ -420,9 +454,10 @@ export default function Workspace() {
           hasReports={hasReports}
           fileRef={fileRef}
           onFile={handleFile}
-          onSample={() => {
-            setRaw(SAMPLE_CHAT);
-            prepare(SAMPLE_CHAT);
+          onSample={(sample) => {
+            setRaw(sample.chat);
+            setChatTimeZone(sample.timeZone);
+            prepare(sample.chat, sample.timeZone);
           }}
           onPrepare={() => prepare(raw)}
           onManual={() => setManualOpen(true)}
@@ -433,6 +468,7 @@ export default function Workspace() {
         <RedactStage
           messages={draft}
           counts={redactionCounts}
+          timeZone={chatTimeZone}
           loading={loading}
           onBack={() => setStage("input")}
           onMask={handleMask}
@@ -566,7 +602,13 @@ export default function Workspace() {
                   </div>
 
                   <div className="order-2 h-[400px] min-h-[320px] sm:h-[460px] xl:order-2 xl:h-[760px]">
-                    <TriageMap cases={filtered} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
+                    <TriageMap
+                      cases={filtered}
+                      selectedId={selected?.id ?? null}
+                      onSelect={setSelectedId}
+                      pickMode={pinPicking}
+                      onPick={(lat, lng) => void handleMapPick(lat, lng)}
+                    />
                   </div>
 
                   <div className="order-3 lg:col-span-2 xl:col-span-1">
@@ -582,6 +624,8 @@ export default function Workspace() {
                         onSplit={(reportId) => splitReport(selected, reportId)}
                         onMerge={(targetId) => mergeCases(selected, targetId)}
                         onDelete={() => deleteCase(selected)}
+                        pinPicking={pinPicking}
+                        onPickPin={() => setPinPicking((v) => !v)}
                       />
                     ) : (
                       <div className="flex h-full min-h-[220px] items-center justify-center rounded-[4px] border border-dashed border-line-strong p-6 text-center text-sm text-muted">
@@ -636,7 +680,7 @@ function InputStage({
   hasReports: boolean;
   fileRef: React.RefObject<HTMLInputElement | null>;
   onFile: (f: File | undefined) => void;
-  onSample: () => void;
+  onSample: (sample: ChatSample) => void;
   onPrepare: () => void;
   onManual: () => void;
 }) {
@@ -667,9 +711,6 @@ function InputStage({
               <Upload className="h-4 w-4" aria-hidden="true" /> Upload .txt
             </button>
             <input ref={fileRef} type="file" accept=".txt,text/plain" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-            <button type="button" onClick={onSample} className="btn btn-outline">
-              <FileText className="h-4 w-4" aria-hidden="true" /> Load sample chat
-            </button>
             <button type="button" onClick={onPrepare} disabled={!raw.trim()} className="btn btn-primary sm:ml-auto">
               Preview &amp; redact <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -700,11 +741,27 @@ function InputStage({
           </div>
           <div className="border-t border-ink/20 pt-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <ShieldCheck className="h-4 w-4 text-forest" aria-hidden="true" /> Try it with the sample chat
+              <ShieldCheck className="h-4 w-4 text-forest" aria-hidden="true" /> Try a sample group chat
             </div>
             <p className="mt-2 text-xs leading-relaxed text-muted">
-              50 synthetic Indonesian messages from a flood WhatsApp group: urgent rescues, duplicates, announcements, and fake PII to test redaction.
+              Realistic synthetic flood chats with urgent rescues, duplicates, announcements and fake PII to test redaction. Pick a region and language:
             </p>
+            <div className="mt-3 space-y-2">
+              {SAMPLE_CHATS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => onSample(s)}
+                  className="block w-full rounded-[4px] border border-line-strong bg-white px-3 py-2 text-left transition-colors hover:border-forest"
+                >
+                  <span className="flex items-center justify-between gap-2 text-xs font-semibold text-ink">
+                    {s.label}
+                    <span className="rounded-[2px] bg-paper-2 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-muted uppercase">{s.language}</span>
+                  </span>
+                  <span className="mt-1 block text-[11px] leading-snug text-muted">{s.context}</span>
+                </button>
+              ))}
+            </div>
             <button type="button" onClick={onManual} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-forest underline underline-offset-4 hover:text-forest-deep">
               <UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Or add a phone report manually
             </button>
@@ -751,6 +808,7 @@ function MaskedText({ text, onMask }: { text: string; onMask: (word: string) => 
 function RedactStage({
   messages,
   counts,
+  timeZone,
   loading,
   onBack,
   onMask,
@@ -758,6 +816,7 @@ function RedactStage({
 }: {
   messages: WaMessage[];
   counts: Partial<Record<RedactionHit["type"], number>>;
+  timeZone?: string;
   loading: boolean;
   onBack: () => void;
   onMask: (messageId: string, word: string) => void;
@@ -804,7 +863,7 @@ function RedactStage({
             <div key={m.id} className="rounded-[4px] border border-line bg-white px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-muted">
                 <span className="font-semibold text-ink">{m.sender}</span>
-                <span className="num">{m.timestamp ? `${formatWib(m.timestamp)} WIB` : "no timestamp"}</span>
+                <span className="num">{m.timestamp ? `${formatTime(m.timestamp, timeZone)} ${timeZoneLabel(m.timestamp, timeZone)}` : "no timestamp"}</span>
                 <span className="num text-muted/60">#{m.id}</span>
               </div>
               <p className="mt-1.5 text-sm leading-7 text-ink">
@@ -816,9 +875,9 @@ function RedactStage({
         <aside className="border-t border-line-strong bg-paper-2/70 p-5 lg:border-t-0 lg:border-l">
           <p className="font-display text-[11px] font-bold tracking-[0.16em] text-muted uppercase">Privacy checklist</p>
           <ul className="mt-4 space-y-3.5 text-xs leading-relaxed text-muted">
-            <li className="flex gap-2.5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Automatic:</strong> phone numbers, 16-digit NIK/KK, house/block numbers, sender names and sender mentions.</span></li>
+            <li className="flex gap-2.5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Automatic:</strong> phone numbers, email addresses, 16-digit NIK/KK, house/block numbers, sender names and sender mentions.</span></li>
             <li className="flex gap-2.5"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber" aria-hidden="true" /><span><strong className="font-semibold text-ink">Not automatic:</strong> names of neighbours, street names, medical details, plate numbers. Mask them manually if needed.</span></li>
-            <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Keep:</strong> kelurahan/kecamatan and landmarks — volunteers need them to route aid. House numbers are masked.</span></li>
+            <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Keep:</strong> neighbourhood, district and landmark names — volunteers need them to route aid. House numbers are masked.</span></li>
             <li className="flex gap-2.5"><Info className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" /><span><strong className="font-semibold text-ink">Health:</strong> needs stay as categories (medical, medicine, etc.) — not diagnoses.</span></li>
           </ul>
           <div className="mt-5 border-t border-ink/20 pt-3 text-[11px] leading-relaxed text-muted">
@@ -900,6 +959,8 @@ function DetailPanel({
   onSplit,
   onMerge,
   onDelete,
+  pinPicking,
+  onPickPin,
 }: {
   c: ClusterCase;
   meta: CaseMeta;
@@ -911,12 +972,13 @@ function DetailPanel({
   onSplit: (reportId: string) => void;
   onMerge: (targetId: string) => void;
   onDelete: () => void;
+  pinPicking: boolean;
+  onPickPin: () => void;
 }) {
   const band = BAND_STYLES[c.priority.band];
   const members = c.reportIds.map((id) => reports.find((r) => r.id === id)).filter((r): r is Report => Boolean(r));
   const others = allCases.filter((x) => x.id !== c.id);
-  const locations = useMemo(() => uniqueLocations(), []);
-  const locValue = c.locationNormalized ? `${c.locationNormalized.kecamatan}|${c.locationNormalized.kelurahan}` : "";
+  const tz = c.locationNormalized?.timezone ?? members.find((r) => r.locationNormalized?.timezone)?.locationNormalized?.timezone;
 
   function toggleNeed(n: Need) {
     onPatch({ needs: c.needs.includes(n) ? c.needs.filter((x) => x !== n) : [...c.needs, n] });
@@ -974,7 +1036,7 @@ function DetailPanel({
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[11px] leading-relaxed text-muted">Waiting time is measured from the earliest source message ({c.earliestTimestamp ? `${formatWib(c.earliestTimestamp)} WIB` : "import time"}, {formatRelative(c.earliestTimestamp, now)}). Rubric: P1 ≥ 70, P2 40–69, P3 &lt; 40.</p>
+        <p className="mt-3 text-[11px] leading-relaxed text-muted">Waiting time is measured from the earliest source message ({c.earliestTimestamp ? `${formatTime(c.earliestTimestamp, tz)} ${timeZoneLabel(c.earliestTimestamp, tz)}` : "import time"}, {formatRelative(c.earliestTimestamp, now)}). Rubric: P1 ≥ 70, P2 40–69, P3 &lt; 40.</p>
       </div>
 
       <div className="grid grid-cols-3 border border-line-strong" role="group" aria-label="Case status">
@@ -1042,33 +1104,41 @@ function DetailPanel({
           </label>
         </div>
 
-        <label className="mt-3 block text-[11px] font-semibold text-ink">
-          Confirmed location (Tangerang Raya)
-          <select
-            value={locValue}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (!v) {
+        <div className="mt-3 text-[11px] font-semibold text-ink">
+          <LocationPicker
+            key={`${c.locationNormalized?.lat ?? ""},${c.locationNormalized?.lng ?? ""}`}
+            label="Confirmed location"
+            value={c.locationNormalized}
+            onSelect={(loc) => {
+              if (!loc) {
                 onPatch({ locationNormalized: null, locationText: "", locationConfidence: 0, needsClarification: true, clarificationReason: "No confirmed location — set the pin manually." });
                 return;
               }
-              const [kecamatan, kelurahan] = v.split("|");
-              const loc = locationFromKelurahan(kelurahan, kecamatan);
-              if (loc) onPatch({ locationNormalized: loc, locationText: kelurahan, locationConfidence: 1, needsClarification: false, clarificationReason: undefined });
+              onPatch({
+                locationNormalized: loc,
+                locationText: loc.area ?? loc.city ?? locationLabel(loc),
+                locationConfidence: 1,
+                needsClarification: false,
+                clarificationReason: undefined,
+              });
             }}
-            className={field}
-          >
-            <option value="">— Unconfirmed; needs a pin —</option>
-            {locations.map((l) => (
-              <option key={`${l.kecamatan}|${l.kelurahan}`} value={`${l.kecamatan}|${l.kelurahan}`}>
-                {l.kelurahan} · {l.kecamatan} ({l.city})
-              </option>
-            ))}
-          </select>
-          {c.locationNormalized && (
-            <span className="mt-1 block text-[10px] font-medium text-muted">Approximate centroid: {c.locationNormalized.lat.toFixed(4)}, {c.locationNormalized.lng.toFixed(4)}. Confirm before dispatch.</span>
-          )}
-        </label>
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[10px] font-medium text-muted">
+              {c.locationNormalized
+                ? `Approx. centroid: ${c.locationNormalized.lat.toFixed(4)}, ${c.locationNormalized.lng.toFixed(4)}. Confirm before dispatch.`
+                : "Pick from the search above or drop a pin on the map."}
+            </span>
+            <button
+              type="button"
+              onClick={onPickPin}
+              aria-pressed={pinPicking}
+              className={`inline-flex min-h-8 items-center gap-1 rounded-[3px] border px-2 py-1 text-[10px] font-bold uppercase tracking-[0.06em] transition-colors ${pinPicking ? "border-forest bg-forest text-white" : "border-line-strong bg-white text-ink hover:border-forest hover:text-forest"}`}
+            >
+              <MapPin className="h-3 w-3" aria-hidden="true" /> {pinPicking ? "Click map to place…" : "Set pin on map"}
+            </button>
+          </div>
+        </div>
 
         <p className="mt-3 text-[11px] font-semibold text-ink">Needs</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -1104,7 +1174,7 @@ function DetailPanel({
           {members.map((r, i) => (
             <div key={r.id} className="border border-line-strong bg-white p-3">
               <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-muted">
-                <span className="num">Report {i + 1} · {r.sourceTimestamp ? `${formatWib(r.sourceTimestamp)} WIB` : "no timestamp"} · {r.extractionSource}</span>
+                <span className="num">Report {i + 1} · {r.sourceTimestamp ? `${formatTime(r.sourceTimestamp, tz)} ${timeZoneLabel(r.sourceTimestamp, tz)}` : "no timestamp"} · {r.extractionSource}</span>
                 {members.length > 1 && (
                   <button type="button" onClick={() => onSplit(r.id)} className="inline-flex shrink-0 items-center gap-1 rounded-[3px] border border-line-strong bg-paper px-2 py-0.5 text-[10px] font-bold text-ink transition-colors hover:border-forest hover:text-forest">
                     <Split className="h-3 w-3" aria-hidden="true" /> Split
@@ -1143,6 +1213,109 @@ function DetailPanel({
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         AidRelay is a triage assistant, not an emergency dispatch service. A human must confirm every case before sending volunteers.
       </p>
+    </div>
+  );
+}
+
+function LocationPicker({ label, value, onSelect }: { label: string; value: LocationInfo | null; onSelect: (loc: LocationInfo | null) => void }) {
+  const current = value ? locationLabel(value) : "";
+  const [query, setQuery] = useState(current);
+  const [options, setOptions] = useState<GeocodePlace[]>([]);
+  const [online, setOnline] = useState<boolean | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [open, setOpen] = useState(false);
+  const q = query.trim();
+  const canSearch = open && q.length >= 2 && q !== current;
+
+  useEffect(() => {
+    if (!canSearch) return;
+    let alive = true;
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      const res = await searchPlaces(q);
+      if (!alive) return;
+      setOptions(res.places);
+      setOnline(res.online);
+      setSearching(false);
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [q, canSearch]);
+
+  const field = "mt-1.5 w-full rounded-[4px] border border-line-strong bg-white px-2.5 py-2 text-xs font-medium text-ink placeholder:text-muted/60 focus:border-forest";
+  return (
+    <div className="relative">
+      <label className="block">
+        <span className="flex items-center justify-between gap-2">
+          {label}
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                onSelect(null);
+                setQuery("");
+                setOptions([]);
+              }}
+              className="text-[10px] font-semibold text-muted underline underline-offset-2 hover:text-clay"
+            >
+              Clear
+            </button>
+          )}
+        </span>
+        <span className="relative mt-1.5 block">
+          <MapPin className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOptions([]);
+              setSearching(false);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setOpen(false);
+              if (e.key === "Enter") e.preventDefault();
+            }}
+            placeholder="Search a town, district or neighbourhood…"
+            aria-label={label}
+            className={`${field} mt-0 pr-16 pl-8`}
+          />
+          {searching && <Loader2 className="absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-muted" aria-hidden="true" />}
+        </span>
+      </label>
+      {canSearch && (
+        <div className="scroll-thin absolute z-[30] mt-1 max-h-52 w-full overflow-y-auto rounded-[4px] border border-line-strong bg-paper shadow-lg">
+          {options.length === 0 ? (
+            <div className="px-3 py-2.5 text-[11px] leading-relaxed text-muted">
+              {searching
+                ? "Searching…"
+                : online === false
+                  ? "Place search is offline right now. Try a known town name, or drop a pin on the map."
+                  : "No places found. Try a nearby town, or drop a pin on the map."}
+            </div>
+          ) : (
+            options.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onSelect(p.location);
+                  setQuery(p.label);
+                  setOpen(false);
+                }}
+                className="flex w-full items-start justify-between gap-2 border-b border-line px-3 py-2 text-left text-[11px] font-medium text-ink last:border-b-0 hover:bg-paper-2"
+              >
+                <span>{p.label}</span>
+                <span className="shrink-0 text-[9px] font-bold tracking-[0.06em] text-muted uppercase">{p.online ? "OSM" : "Offline pack"}</span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1200,12 +1373,11 @@ function ExportModal({ cases, meta, now, onClose, onCopied }: { cases: ClusterCa
 }
 
 function ManualReportModal({ onClose, onAdd }: { onClose: () => void; onAdd: (r: Report) => void }) {
-  const locations = useMemo(() => uniqueLocations(), []);
   const [summary, setSummary] = useState("");
   const [needs, setNeeds] = useState<Need[]>(["food"]);
   const [vulnerable, setVulnerable] = useState<Vulnerable[]>([]);
   const [urgency, setUrgency] = useState<Urgency>("urgent");
-  const [locKey, setLocKey] = useState("");
+  const [loc, setLoc] = useState<LocationInfo | null>(null);
   const [people, setPeople] = useState("");
 
   const dialogRef = useModalDialog();
@@ -1216,8 +1388,6 @@ function ManualReportModal({ onClose, onAdd }: { onClose: () => void; onAdd: (r:
     const text = summary.trim();
     if (!text) return;
     const nowIso = new Date().toISOString();
-    const [kecamatan, kelurahan] = locKey ? locKey.split("|") : ["", ""];
-    const loc = locKey ? locationFromKelurahan(kelurahan, kecamatan) : null;
     const count = people === "" ? undefined : Math.max(1, Math.min(500, Number(people)));
     close();
     onAdd({
@@ -1231,7 +1401,7 @@ function ManualReportModal({ onClose, onAdd }: { onClose: () => void; onAdd: (r:
       vulnerable,
       peopleCount: count,
       urgency,
-      locationText: loc?.kelurahan ?? "",
+      locationText: loc ? (loc.area ?? loc.city ?? locationLabel(loc)) : "",
       locationNormalized: loc,
       locationConfidence: loc ? 1 : 0,
       confidence: 1,
@@ -1274,13 +1444,9 @@ function ManualReportModal({ onClose, onAdd }: { onClose: () => void; onAdd: (r:
             <input type="number" min={1} max={500} value={people} onChange={(e) => setPeople(e.target.value)} placeholder="Not stated" className="field mt-1.5" />
           </label>
         </div>
-        <label className="block text-[11px] font-semibold text-ink">
-          Location (Tangerang Raya)
-          <select value={locKey} onChange={(e) => setLocKey(e.target.value)} className="field mt-1.5">
-            <option value="">— Unknown; flag for confirmation —</option>
-            {locations.map((l) => <option key={`${l.kecamatan}|${l.kelurahan}`} value={`${l.kecamatan}|${l.kelurahan}`}>{l.kelurahan} · {l.kecamatan} ({l.city})</option>)}
-          </select>
-        </label>
+        <div className="text-[11px] font-semibold text-ink">
+          <LocationPicker key={loc ? `${loc.lat},${loc.lng}` : "none"} label="Location" value={loc} onSelect={setLoc} />
+        </div>
         <div>
           <p className="text-[11px] font-semibold text-ink">Needs</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">

@@ -1,52 +1,53 @@
 {
   "dataset": {
-    "messages": 50,
-    "labeled": 29,
-    "trueReports": 17,
-    "predictedReports": 17
+    "samples": 3,
+    "messages": 118,
+    "labeled": 97,
+    "trueReports": 53,
+    "predictedReports": 53
   },
   "filter": {
     "precision": 1,
     "recall": 1,
     "f1": 1,
-    "tp": 17,
+    "tp": 53,
     "fp": 0,
     "fn": 0,
-    "tn": 12
+    "tn": 44
   },
   "urgency": {
-    "accuracy": 0.941,
-    "correct": 16,
-    "total": 17
+    "accuracy": 1,
+    "correct": 53,
+    "total": 53
   },
   "needs": {
     "precision": 1,
     "recall": 1,
     "f1": 1,
-    "tp": 31,
+    "tp": 92,
     "fp": 0,
     "fn": 0
   },
   "location": {
     "accuracy": 1,
-    "correct": 16,
-    "total": 16
+    "correct": 51,
+    "total": 51
   },
   "dedupe": {
     "precision": 1,
     "recall": 1,
     "f1": 1,
-    "tp": 4,
+    "tp": 17,
     "fp": 0,
     "fn": 0
   },
   "priorityBands": {
-    "P1": 6,
-    "P2": 5,
-    "P3": 2
+    "P1": 15,
+    "P2": 14,
+    "P3": 7
   },
   "clusters": {
-    "total": 13,
-    "mergedDuplicates": 4
+    "total": 36,
+    "mergedDuplicates": 17
   }
 }

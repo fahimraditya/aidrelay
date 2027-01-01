@@ -1,12 +1,16 @@
 import type { RedactionHit, RedactionResult, WaMessage } from "./types";
 
 const NIK_RE = /(?<![\d-])(?:\d[\s.-]?){15}\d(?![\d-])/g;
-const PHONE_RE = /(?<![\d+])(?:\+62|62|0)[\s.-]?8(?:[\s.-]?\d){7,11}(?!\d)/g;
+// International (+91 98200 12345), grouped local ((415) 555-0199, 612 345 678) and Indonesian (0812-…).
+const PHONE_RE =
+  /(?<![\d+])(?:\+\d{1,3}(?:[\s.-]?\(?\d{1,5}\)?){1,4}[\s.-]?\d{2,5}|(?:\(\d{2,4}\)[\s.-]?|\d{3,5}[\s.-])\d{3,5}[\s.-]?\d{3,4}|(?:62|0)[\s.-]?8(?:[\s.-]?\d){7,11})(?!\d)/g;
+const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const HOUSE_RE =
-  /\b(?:No\.?|Nomor|Nomer|Rumah|Blok|Kav\.?|Kavling)\s*(?:[A-Z]{1,2}[\s.-]?)?\d+[A-Za-z]?(?:[-/]\d+[A-Za-z]?)?/gi;
+  /\b(?:No\.?|Number|Nomor|Número|Nomer|Rumah|House|Hse\.?|Flat|Apt\.?|Apartment|Unit|Room|Suite|Plot|Door|Portal|Piso|Puerta|Blok|Block|Bldg\.?|Building|Kav\.?|Kavling)\s*(?:[A-Z]{1,2}[\s.-]?)?\d+[A-Za-z]?(?:[-/]\s?[A-Za-z0-9]{1,4})?(?:,?\s*(?:Wing|Block|Tower)\s*[A-Z0-9]{1,3})?/gi;
 
 export const REDACTION_TOKENS: Record<string, string> = {
   phone: "[PHONE]",
+  email: "[EMAIL]",
   nik: "[ID_NUMBER]",
   house: "[HOUSE_NO]",
   name: "[NAME]",
@@ -51,6 +55,13 @@ function redactText(
     return REDACTION_TOKENS.phone;
   });
   add("phone", REDACTION_TOKENS.phone, n);
+
+  n = 0;
+  out = out.replace(EMAIL_RE, () => {
+    n += 1;
+    return REDACTION_TOKENS.email;
+  });
+  add("email", REDACTION_TOKENS.email, n);
 
   n = 0;
   out = out.replace(HOUSE_RE, () => {

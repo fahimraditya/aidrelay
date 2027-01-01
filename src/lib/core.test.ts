@@ -3,7 +3,8 @@ import { parseBackup, serializeBackup } from "./backup";
 import { buildCases } from "./dedupe";
 import { evaluate } from "./eval";
 import { extractReport, extractReports, isLikelyReport } from "./extractor";
-import { findLocation, locationFromKelurahan } from "./gazetteer";
+import { findLocation, searchPackPlaces } from "./gazetteer";
+import { mapNominatimReverse, mapNominatimSearch } from "./geocode";
 import { normalizeExtraction } from "./llm-normalize";
 import { parseWhatsAppChat } from "./parser";
 import { computePriority } from "./priority";
@@ -14,6 +15,7 @@ describe("WhatsApp parser", () => {
   it("parses bracket exports, multiline text, and Jakarta timestamps", () => {
     const msgs = parseWhatsAppChat(
       "[31/12/26, 07.12] Yanti: Mohon bantu\nbaris kedua\n[31/12/26, 07.15] Budi: Siap\n31/12/26, 07.16 - Relawan: Sudah jalan",
+      "Asia/Jakarta",
     );
     expect(msgs).toHaveLength(3);
     expect(msgs[0].timestamp).toBe("2026-12-31T00:12:00.000Z");
@@ -66,16 +68,49 @@ describe("PII redaction", () => {
   });
 });
 
-describe("Tangerang gazetteer", () => {
-  it("prefers the longest alias", () => {
-    expect(findLocation("Kami di Lippo Karawaci")?.location.kelurahan).toBe("Kelapa Dua");
-    expect(findLocation("rumahnya di Karawaci")?.location.kelurahan).toBe("Karawaci");
-    expect(findLocation("Kami di Bintaro")?.location.kecamatan).toBe("Pondok Aren");
+describe("global gazetteer", () => {
+  it("prefers the longest alias in Tangerang", () => {
+    expect(findLocation("Kami di Lippo Karawaci")?.location.area).toBe("Kelapa Dua");
+    expect(findLocation("rumahnya di Karawaci")?.location.area).toBe("Karawaci");
+    expect(findLocation("Kami di Bintaro")?.location.district).toBe("Pondok Aren");
   });
 
-  it("returns null outside Tangerang Raya and resolves manual selection", () => {
+  it("resolves Mumbai and Valencia places with their timezones", () => {
+    const mumbai = findLocation("Our building in Kurla East is flooded");
+    expect(mumbai?.location.area).toBe("Kurla");
+    expect(mumbai?.location.district).toBe("Mumbai Suburban");
+    expect(mumbai?.location.timezone).toBe("Asia/Kolkata");
+    const valencia = findLocation("En Paiporta el agua sube");
+    expect(valencia?.location.area).toBe("Paiporta");
+    expect(valencia?.location.timezone).toBe("Europe/Madrid");
+  });
+
+  it("stays null outside bundled packs and resolves known city names", () => {
     expect(findLocation("Kami di Bandung")).toBeNull();
-    expect(locationFromKelurahan("Cikokol", "Tangerang")?.lat).toBeLessThan(0);
+    expect(findLocation("Kota Tangerang")?.location.city).toBe("Tangerang");
+    expect(findLocation("Flooding in Mumbai")?.location.city).toBe("Mumbai");
+    expect(findLocation("Cikokol")?.location.lat).toBeLessThan(0);
+  });
+
+  it("searches bundled places offline", () => {
+    expect(searchPackPlaces("kurla")[0].location.area).toBe("Kurla");
+    expect(searchPackPlaces("paiporta")[0].location.city).toBe("Paiporta");
+    expect(searchPackPlaces("mumbai").some((p) => p.id === "mumbai:city")).toBe(true);
+  });
+
+  it("maps Nominatim search and reverse results defensively", () => {
+    const results = mapNominatimSearch([
+      { place_id: 1, lat: "19.07", lon: "72.88", address: { suburb: "Kurla", city: "Mumbai", state: "Maharashtra", country: "India" } },
+      { place_id: 2, lat: "nope", lon: "72.88" },
+      { nope: true },
+    ]);
+    expect(results).toHaveLength(1);
+    expect(results[0].location).toMatchObject({ area: "Kurla", city: "Mumbai", source: "search" });
+    expect(mapNominatimSearch("not an array")).toEqual([]);
+    const pin = mapNominatimReverse({ address: { suburb: "Bandra", city: "Mumbai" } }, 19.06, 72.83);
+    expect(pin.source).toBe("pin");
+    expect(pin.lat).toBe(19.06);
+    expect(mapNominatimReverse(null, 1, 2)).toEqual({ lat: 1, lng: 2, confidence: 0.8, source: "pin" });
   });
 });
 
@@ -220,7 +255,17 @@ describe("extraction rules and schema", () => {
           vulnerable: ["elderly"],
           urgency: "urgent",
           locationText: "Cikokol",
-          locationNormalized: { kelurahan: "Cikokol", kecamatan: "Tangerang", city: "Kota Tangerang", lat: -6.18, lng: 106.63, confidence: 0.9 },
+          locationNormalized: {
+            area: "Cikokol",
+            district: "Tangerang",
+            city: "Kota Tangerang",
+            region: "Banten, Indonesia",
+            timezone: "Asia/Jakarta",
+            source: "pack",
+            lat: -6.18,
+            lng: 106.63,
+            confidence: 0.9,
+          },
           locationConfidence: 0.9,
           confidence: 0.8,
           needsClarification: false,
@@ -237,13 +282,24 @@ describe("extraction rules and schema", () => {
     expect(parseBackup(JSON.stringify(ws))).toEqual(ws);
     expect(parseBackup("not json")).toBeNull();
     expect(parseBackup(JSON.stringify({ reports: [{ id: "x" }] }))).toBeNull();
+
+    // Backups made before the global location model still restore.
+    const legacy = JSON.parse(text);
+    legacy.workspace.reports[0].locationNormalized = { kelurahan: "Cikokol", kecamatan: "Tangerang", lat: -6.18, lng: 106.63, confidence: 0.9 };
+    expect(parseBackup(JSON.stringify(legacy))?.reports[0].locationNormalized).toMatchObject({ area: "Cikokol", district: "Tangerang" });
   });
 
-  it("reproduces the synthetic dev-set metrics", () => {
+  it("reproduces the trilingual synthetic dev-set metrics", () => {
     const r = evaluate();
-    expect(r.dataset.labeled).toBe(29);
-    expect(r.dataset.messages).toBeLessThanOrEqual(60);
+    expect(r.dataset.samples).toBe(3);
+    expect(r.dataset.messages).toBe(118);
+    expect(r.dataset.labeled).toBe(97);
+    expect(r.dataset.trueReports).toBe(53);
     expect(r.filter.f1).toBeGreaterThan(0.9);
+    expect(r.urgency.accuracy).toBeGreaterThan(0.9);
+    expect(r.needs.f1).toBeGreaterThan(0.9);
+    expect(r.location.accuracy).toBeGreaterThan(0.9);
     expect(r.dedupe.fp).toBe(0);
+    expect(r.dedupe.f1).toBeGreaterThan(0.9);
   });
 });

@@ -3,13 +3,30 @@ import { NEEDS, STATUSES, URGENCY, VULNERABLE, type WorkspaceState } from "./typ
 
 const locationSchema = z
   .object({
+    area: z.string().optional(),
+    district: z.string().optional(),
+    city: z.string().optional(),
+    region: z.string().optional(),
+    timezone: z.string().optional(),
+    source: z.enum(["pack", "search", "pin"]).optional(),
+    // Legacy fields from backups made before the global location model.
     kelurahan: z.string().optional(),
     kecamatan: z.string().optional(),
-    city: z.string().optional(),
     lat: z.number().min(-90).max(90),
     lng: z.number().min(-180).max(180),
     confidence: z.number().min(0).max(1),
   })
+  .transform((l) => ({
+    ...(l.area ?? l.kelurahan ? { area: l.area ?? l.kelurahan } : {}),
+    ...(l.district ?? l.kecamatan ? { district: l.district ?? l.kecamatan } : {}),
+    ...(l.city ? { city: l.city } : {}),
+    ...(l.region ? { region: l.region } : {}),
+    ...(l.timezone ? { timezone: l.timezone } : {}),
+    ...(l.source ? { source: l.source } : {}),
+    lat: l.lat,
+    lng: l.lng,
+    confidence: l.confidence,
+  }))
   .nullable();
 
 const reportSchema = z.object({

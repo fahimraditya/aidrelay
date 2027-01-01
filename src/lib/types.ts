@@ -69,7 +69,7 @@ export interface WaMessage {
 }
 
 export interface RedactionHit {
-  type: "phone" | "nik" | "sender" | "house" | "name" | "manual";
+  type: "phone" | "email" | "nik" | "sender" | "house" | "name" | "manual";
   token: string;
   messageId: string;
   count: number;
@@ -81,12 +81,19 @@ export interface RedactionResult {
 }
 
 export interface LocationInfo {
-  kelurahan?: string;
-  kecamatan?: string;
+  /** Neighbourhood, village, or locality (kelurahan, colony, barrio). */
+  area?: string;
+  /** County, sub-district, or borough (kecamatan, taluka, district). */
+  district?: string;
   city?: string;
+  /** State/province and country, e.g. "Maharashtra, India". */
+  region?: string;
   lat: number;
   lng: number;
   confidence: number;
+  /** IANA timezone when the source knows it (bundled region packs). */
+  timezone?: string;
+  source?: "pack" | "search" | "pin";
 }
 
 export interface Extraction {

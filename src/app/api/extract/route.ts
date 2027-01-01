@@ -20,8 +20,8 @@ const requestSchema = z.object({
 const NEEDS = ["medical", "evacuation", "clean_water", "food", "medicine", "clothing", "shelter", "electricity", "communication", "other"];
 const VULNERABLE = ["elderly", "infant_child", "pregnant", "disability", "ill"];
 
-const SYSTEM_PROMPT = `You triage WhatsApp messages for a flood-relief volunteer post (posko) in Tangerang Raya, Indonesia.
-Messages are in Indonesian and have already been redacted. Extract ONLY actionable requests for help from residents or field volunteers.
+const SYSTEM_PROMPT = `You triage WhatsApp messages for flood-relief volunteers working in any city or country.
+Messages may be written in any language (for example English, Indonesian, Spanish, Hindi, Tagalog) and have already been redacted. Extract ONLY actionable requests for help from residents or field volunteers.
 
 Ignore: greetings, prayers, announcements, news, warnings, logistics/volunteer coordination, donation drives, "stock is available" notices, thanks, and questions that are not requests for help.
 is_report = true only when a specific person/group needs aid or rescue.
@@ -30,11 +30,11 @@ Return strict JSON: {"reports":[{"message_id":"...","is_report":true,"summary":"
 Include one object for EVERY message id, including non-reports (is_report:false with empty/default fields).
 
 Field rules:
-- summary: one short neutral sentence (max 160 chars), no names or phone numbers.
+- summary: one short neutral sentence in the message's own language (max 160 chars), no names or phone numbers.
 - needs: subset of [${NEEDS.join(", ")}].
 - vulnerable: subset of [${VULNERABLE.join(", ")}].
 - urgency: "immediate" = life-threatening / rescue now / trapped / severe breathing / labor / rising water; "urgent" = aid needed today but not life-threatening right now; "routine" = scheduled or low-urgency logistics.
-- location_text: copy the place wording from the message (village, kecamatan, landmark). Never invent a location.
+- location_text: copy the place wording from the message in its original language (neighbourhood, village, street, landmark, city, country). Never invent a location.
 - people_count: only when the message states a number; otherwise omit.
 - needs_clarification: true if location is missing/ambiguous or the report is too vague to act on.
 - confidence: 0 to 1 for your extraction.`;

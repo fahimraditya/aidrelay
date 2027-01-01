@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
-import { BAND_STYLES, formatWib } from "@/lib/format";
+import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { BAND_STYLES, formatTime, timeZoneLabel } from "@/lib/format";
 import type { ClusterCase } from "@/lib/types";
 
-const TANGERANG_CENTER: [number, number] = [-6.21, 106.62];
+const WORLD_CENTER: [number, number] = [20, 0];
 
 function MapController({ cases, selectedId }: { cases: ClusterCase[]; selectedId: string | null }) {
   const map = useMap();
@@ -17,7 +17,7 @@ function MapController({ cases, selectedId }: { cases: ClusterCase[]; selectedId
       .filter((c) => c.locationNormalized)
       .map((c) => [c.locationNormalized!.lat, c.locationNormalized!.lng] as [number, number]);
     if (!points.length) {
-      map.setView(TANGERANG_CENTER, 11);
+      map.setView(WORLD_CENTER, 2);
       return;
     }
     if (points.length === 1) {
@@ -41,13 +41,24 @@ function MapController({ cases, selectedId }: { cases: ClusterCase[]; selectedId
   return null;
 }
 
+function PinPicker({ active, onPick }: { active: boolean; onPick?: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click(e) {
+      if (active && onPick) onPick(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
+}
+
 export interface TriageMapProps {
   cases: ClusterCase[];
   selectedId: string | null;
   onSelect: (caseId: string) => void;
+  pickMode?: boolean;
+  onPick?: (lat: number, lng: number) => void;
 }
 
-export default function TriageMap({ cases, selectedId, onSelect }: TriageMapProps) {
+export default function TriageMap({ cases, selectedId, onSelect, pickMode = false, onPick }: TriageMapProps) {
   const mapped = useMemo(() => {
     const groups = new Map<string, ClusterCase[]>();
     for (const c of cases) {
@@ -73,16 +84,18 @@ export default function TriageMap({ cases, selectedId, onSelect }: TriageMapProp
   const unmapped = cases.filter((c) => !c.locationNormalized).length;
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-[22px] border border-line bg-[#e9e4d8]">
-      <MapContainer center={TANGERANG_CENTER} zoom={11} scrollWheelZoom={false} className="h-full w-full" zoomControl>
+    <div className={`relative h-full w-full overflow-hidden rounded-[6px] border border-line-strong bg-[#e9e4d8] ${pickMode ? "cursor-crosshair" : ""}`}>
+      <MapContainer center={WORLD_CENTER} zoom={2} minZoom={2} scrollWheelZoom={false} className="h-full w-full" zoomControl>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapController cases={cases} selectedId={selectedId} />
+        <PinPicker active={pickMode} onPick={onPick} />
         {mapped.map(({ c, lat, lng }) => {
           const style = BAND_STYLES[c.priority.band];
           const selected = c.id === selectedId;
+          const tz = c.locationNormalized?.timezone;
           const icon = L.divIcon({
             className: "aid-marker",
             html: `<div class="aid-pin ${selected ? "selected" : ""}" style="background:${style.hex}"><span>${c.priority.band}</span></div>`,
@@ -95,7 +108,7 @@ export default function TriageMap({ cases, selectedId, onSelect }: TriageMapProp
               key={c.id}
               position={[lat, lng]}
               icon={icon}
-              eventHandlers={{ click: () => onSelect(c.id) }}
+              eventHandlers={{ click: () => { if (!pickMode) onSelect(c.id); } }}
               zIndexOffset={selected ? 1000 : 0}
             >
               <Popup>
@@ -104,7 +117,9 @@ export default function TriageMap({ cases, selectedId, onSelect }: TriageMapProp
                     <span className="rounded-md px-1.5 py-0.5 text-[10px] font-extrabold" style={{ background: style.bg, color: style.hex }}>
                       {c.priority.band} · {c.priority.score}
                     </span>
-                    <span className="text-[10px] text-muted">{formatWib(c.earliestTimestamp)} WIB</span>
+                    <span className="text-[10px] text-muted">
+                      {formatTime(c.earliestTimestamp, tz)} {timeZoneLabel(c.earliestTimestamp, tz)}
+                    </span>
                   </div>
                   <p className="text-xs leading-snug font-semibold text-ink">{c.summary}</p>
                   <button
@@ -121,8 +136,14 @@ export default function TriageMap({ cases, selectedId, onSelect }: TriageMapProp
         })}
       </MapContainer>
 
-      {unmapped > 0 && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-full border border-line bg-paper/95 px-3 py-1.5 text-[11px] font-semibold text-muted shadow-sm">
+      {pickMode && (
+        <div className="pointer-events-none absolute top-3 left-1/2 z-[500] -translate-x-1/2 rounded-full border border-forest bg-paper/95 px-3 py-1.5 text-[11px] font-semibold text-forest shadow-sm">
+          Click the map where this case is, or press Esc to cancel
+        </div>
+      )}
+
+      {unmapped > 0 && !pickMode && (
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-full border border-line-strong bg-paper/95 px-3 py-1.5 text-[11px] font-semibold text-muted shadow-sm">
           {unmapped} case{unmapped > 1 ? "s" : ""} need a pin
         </div>
       )}
