@@ -221,14 +221,14 @@ The app is a standard Next.js App Router project and deploys to Vercel with no e
 
 ## Design notes
 
-The landing page follows an editorial "triage sheet" direction: warm paper, ink, one forest accent and clay reserved for urgent flags. It borrows the structure of the MotionSites **Orvante Agency** reference (strict editorial type, a dark manifesto band whose words fill as you scroll, bordered evidence and stat panels) and turns it into a dispatch sheet that mirrors the product. Type is Archivo for display and Inter Tight for body text; the uppercase, tracked labels are deliberate because they mark sections like fields on a relief form, not decoration. Motion is one hero entrance plus CSS scroll-driven reveals, disabled under `prefers-reduced-motion`. The anti-slop skill pack is kept in `.agents/skills/` for future UI edits.
+The landing page follows an editorial "triage sheet" direction: warm paper, ink, one forest accent and clay reserved for urgent flags. The hero borrows the structure of the MotionSites **Reelmark** reference: a centered bold hook headline above an arched, slowly drifting row of cards, with two hand-drawn margin notes pointing at the queue. The cards are the product itself, not stock media: real sample messages (including a duplicate and a prayer filtered out) sit beside the P1/P2/P3 cases they become. Below the hero, the page borrows the **Orvante Agency** reference structure (a dark manifesto band whose words fill as you scroll, bordered evidence and stat panels). Type is Archivo for display, Inter Tight for body text and Caveat for the two handwritten notes. The uppercase, tracked labels are deliberate because they mark sections like fields on a relief form, not decoration. Motion is one hero entrance, the slow card drift (pauses on hover or focus) and CSS scroll-driven reveals, all disabled under `prefers-reduced-motion`. The anti-slop skill pack is kept in `.agents/skills/` for future UI edits.
 
 ## Credits and sources
 
 - **Tools and libraries:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Leaflet 1.9 + react-leaflet 5, Dexie 4 (IndexedDB), Zod 4, lucide-react, GSAP + @gsap/react, Vitest 5, tsx.
 - **Maps:** OpenStreetMap contributors (tile data), Leaflet, and Nominatim geocoding via the `/api/geocode` proxy.
-- **Fonts:** Archivo and Inter Tight via `next/font` (Google Fonts).
-- **Design reference:** Orvante Agency from [MotionSites](https://motionsites.ai) examples, used as a layout and motion reference, adapted with original copy, palette and product content.
+- **Fonts:** Archivo, Inter Tight and Caveat via `next/font` (Google Fonts).
+- **Design references:** Reelmark hero (arched drifting card row) and Orvante Agency (editorial manifesto band and stat panels) from [MotionSites](https://motionsites.ai) examples, used as layout and motion references and adapted with original copy, palette and product content.
 - **Evidence cited on the landing page:**
   - BNPB disaster count via Kompas, 8 Dec 2026: [nasional.kompas.com](https://nasional.kompas.com), [bnpb.go.id](https://www.bnpb.go.id).
   - UNICEF, 171 million students had schooling disrupted by climate hazards in 2025, 10 Sep 2026: [unicef.org](https://www.unicef.org).

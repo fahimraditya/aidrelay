@@ -11,6 +11,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import evalResults from "@/data/eval-results.json";
+import ArchCarousel from "@/components/ArchCarousel";
 import LandingMotion from "@/components/LandingMotion";
 import Workspace from "@/components/Workspace";
 
@@ -94,114 +95,18 @@ function SiteHeader() {
   );
 }
 
-function Tokenized({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(\[[A-Z_]+\])/g).map((part, i) =>
-        /^\[[A-Z_]+\]$/.test(part) ? (
-          <span key={i} className="rounded-[2px] bg-[#dbe9e2] px-1 font-mono text-[10px] font-bold text-[#175044]">
-            {part}
-          </span>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-const INBOX = [
-  { time: "07.20", text: "Air naik ke atap. 6 orang terjebak, ada bayi.", dup: false },
-  { time: "07.23", text: "Air makin tinggi, kami sekeluarga terjebak…", dup: true },
-  { time: "07.35", text: "Istri saya hamil 9 bulan, sudah mulas.", dup: false },
-  { time: "07.42", text: "Butuh air bersih & obat untuk lansia di Kelapa Dua. HP [PHONE]", dup: false },
-];
-
-const QUEUE = [
-  { band: "P1", colour: "bg-clay", title: "Six people trapped on a roof, infant with them", meta: "Evacuation · 2 reports merged" },
-  { band: "P1", colour: "bg-clay", title: "Pregnant resident, 9 months, contractions", meta: "Medical · immediate" },
-  { band: "P2", colour: "bg-amber", title: "Clean water & medicine for an elderly resident", meta: "Kelapa Dua · 3 needs" },
-];
-
-function DispatchSheet() {
-  return (
-    <div data-hero-sheet className="relative mx-auto w-full max-w-[620px] lg:mx-0 lg:justify-self-end">
-      <div className="border border-ink bg-paper shadow-[8px_8px_0_0_var(--color-forest)]">
-        <div className="flex items-center justify-between gap-3 border-b border-ink bg-ink px-4 py-2.5 text-paper">
-          <span className="font-display text-[11px] font-bold tracking-[0.18em] uppercase">Triage sheet / RW 05</span>
-          <span className="num text-[11px] font-medium tracking-[0.04em] text-paper/70">31.12.26 · 07:42 WIB</span>
-        </div>
-
-        <div className="grid sm:grid-cols-2">
-          <div className="border-b border-line-strong p-4 sm:border-r sm:border-b-0 sm:p-5">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="font-display text-[11px] font-bold tracking-[0.18em] text-ink uppercase">Inbox</p>
-              <p className="num text-[11px] font-semibold text-muted">50 messages</p>
-            </div>
-            <div className="mt-4 space-y-3">
-              {INBOX.map((m) => (
-                <div key={m.time} data-sheet-row className={`border-l-2 pl-3 ${m.dup ? "border-clay" : "border-line-strong"}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="num font-display text-[10px] font-bold text-forest">{m.time}</span>
-                    {m.dup && <span className="text-[9px] font-bold tracking-[0.12em] text-[#a83a1c] uppercase">dup</span>}
-                  </div>
-                  <p className="mt-0.5 text-[12px] leading-[1.5] text-ink">
-                    <Tokenized text={m.text} />
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="font-display text-[11px] font-bold tracking-[0.18em] text-ink uppercase">Sorted queue</p>
-              <p className="num text-[11px] font-semibold text-muted">13 cases</p>
-            </div>
-            <div className="mt-4 space-y-3.5">
-              {QUEUE.map((q) => (
-                <div key={q.title} data-sheet-row className="flex items-start gap-3">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] ${q.colour} font-display text-[12px] font-extrabold text-white`}>
-                    {q.band}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[12px] leading-snug font-bold text-ink">{q.title}</p>
-                    <p className="mt-0.5 text-[10px] leading-relaxed font-medium text-muted">{q.meta}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div data-sheet-stamp className="mt-4 flex items-center justify-between gap-2 border-t border-line-strong pt-3 text-[10px] font-bold tracking-[0.1em] uppercase">
-              <span className="text-forest">4 duplicates merged</span>
-              <span className="text-[#a83a1c]">6 P1 flagged</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line-strong bg-paper-2 px-4 py-2.5 text-[10px] font-semibold tracking-[0.1em] text-muted uppercase">
-          <span>Raw chat stays in the browser</span>
-          <span className="text-forest">Only tokens are sent</span>
-        </div>
-      </div>
-      <p className="mt-4 text-[10px] font-medium tracking-[0.12em] text-muted uppercase sm:text-right">
-        Illustrative triage of the 50-message sample chat
-      </p>
-    </div>
-  );
-}
-
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div className="mx-auto grid max-w-[1320px] items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 sm:pb-20 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-10 lg:pt-20 lg:pb-24 xl:gap-16">
-        <div>
-          <p data-hero-meta className="flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-[11px] font-bold tracking-[0.16em] uppercase">
-            <span className="text-forest">Flood triage for neighbourhood posts</span>
-            <span className="hidden h-px w-8 bg-line-strong sm:block" aria-hidden="true" />
-            <span className="text-muted">Cosmo Hacks 2026</span>
+      <div className="mx-auto max-w-[1320px] px-5 pt-12 sm:px-8 sm:pt-16 lg:pt-20">
+        <div className="mx-auto max-w-4xl text-center">
+          <p data-hero-meta className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-display text-[11px] font-bold tracking-[0.16em] uppercase">
+            <span className="text-[#0e4b3c]">Flood triage for neighbourhood volunteers</span>
+            <span className="hidden h-px w-8 bg-[#58635d] sm:block" aria-hidden="true" />
+            <span className="text-[#58635d]">Cosmo Hacks 2026</span>
           </p>
 
-          <h1 className="mt-6 font-display text-[clamp(2.85rem,7vw,6.3rem)] leading-[0.88] font-black tracking-[-0.045em] text-ink">
+          <h1 className="mt-5 font-display text-[clamp(2.7rem,7.2vw,6.1rem)] leading-[0.9] font-black tracking-[-0.045em] text-[#121a17]">
             <span className="block overflow-hidden pb-[0.04em]">
               <span data-hero-line className="block">The group chat</span>
             </span>
@@ -209,39 +114,56 @@ function Hero() {
               <span data-hero-line className="block">is not a</span>
             </span>
             <span className="block overflow-hidden pb-[0.04em]">
-              <span data-hero-line className="block text-forest">
-                triage queue<span className="text-[#a83a1c]">.</span>
+              <span data-hero-line className="block">
+                <span className="text-[#0e4b3c]">triage queue</span><span className="text-[#a83c1c]">.</span>
               </span>
             </span>
           </h1>
 
-          <p data-hero-meta className="mt-6 max-w-[54ch] text-[16px] leading-[1.65] text-muted sm:text-[17px]">
+          <p data-hero-meta className="mx-auto mt-5 max-w-[56ch] text-[16px] leading-[1.65] text-[#58635d] sm:text-[17px]">
             Flood reports arrive as forwards, prayers, and repeated pleas. AidRelay turns the WhatsApp group your{" "}
-            <strong className="font-semibold text-ink">neighbourhood volunteers</strong> already use into a redacted,
+            <strong className="font-semibold text-[#121a17]">neighbourhood volunteers</strong> already use into a redacted,
             deduplicated list of who needs help first, and where.
           </p>
 
-          <div data-hero-meta className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div data-hero-meta className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
             <a href="#workspace" className="btn btn-primary min-h-12 px-5 text-[15px]">
-              Open the triage workspace <ArrowDown className="h-4 w-4" />
+              Open the triage workspace <ArrowDown className="h-4 w-4" aria-hidden="true" />
             </a>
             <a
               href="#how"
-              className="group inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink underline decoration-line-strong underline-offset-[6px] transition-colors hover:decoration-forest"
+              className="group inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#121a17] underline decoration-[#58635d] underline-offset-[6px] transition-colors hover:decoration-[#0e4b3c]"
             >
               See how it works
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </a>
           </div>
 
-          <div data-hero-meta className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-line-strong pt-4 text-[10px] font-bold tracking-[0.1em] text-muted uppercase sm:text-[11px]">
-            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-forest" aria-hidden="true" /> Redacted in-browser</span>
-            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-forest" aria-hidden="true" /> No login, no database</span>
-            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-clay" aria-hidden="true" /> Human-confirmed, never auto-dispatched</span>
+          <div data-hero-meta className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-line-strong pt-4 text-[10px] font-bold tracking-[0.1em] text-[#58635d] uppercase sm:text-[11px]">
+            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-[#0e4b3c]" aria-hidden="true" /> Redacted in-browser</span>
+            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-[#0e4b3c]" aria-hidden="true" /> No login, no database</span>
+            <span className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 bg-[#bd431f]" aria-hidden="true" /> Human-confirmed, never auto-dispatched</span>
           </div>
         </div>
+      </div>
 
-        <DispatchSheet />
+      <div data-hero-stage className="relative mt-4 pb-10 sm:mt-2 sm:pb-14">
+        <div className="relative mx-auto hidden h-12 max-w-[1320px] px-8 lg:block" aria-hidden="true">
+          <p className="absolute top-0 left-[7%] rotate-[5deg] font-hand text-[27px] leading-none font-semibold text-[#a83c1c]">
+            P1 first, every time
+          </p>
+          <p className="absolute top-1 right-[7%] rotate-[-4deg] font-hand text-[27px] leading-none font-semibold text-[#0e4b3c]">
+            same plea, folded once
+            <svg viewBox="0 0 120 40" className="absolute top-7 -right-16 h-8 w-24" fill="none">
+              <path d="M4 4C30 26 62 32 104 22" stroke="#0e4b3c" strokeWidth="2" strokeLinecap="round" />
+              <path d="M93 16L106 22L95 31" stroke="#0e4b3c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </p>
+        </div>
+        <ArchCarousel />
+        <p className="mx-auto mt-3 max-w-[1320px] px-5 text-center text-[10px] font-medium tracking-[0.12em] text-[#58635d] uppercase sm:px-8">
+          Illustrative triage of the bundled sample chats: raw messages in, ranked cases out
+        </p>
       </div>
     </section>
   );

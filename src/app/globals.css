@@ -28,6 +28,7 @@
   --color-line-strong: var(--line-strong);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-archivo), "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-hand: var(--font-caveat), "Segoe Print", cursive;
 }
 
 html {
@@ -96,6 +97,11 @@ select:focus-visible,
   .num {
     font-variant-numeric: tabular-nums;
   }
+}
+
+.arch-card {
+  position: absolute;
+  will-change: transform;
 }
 
 .leaflet-container {
