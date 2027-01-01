@@ -367,7 +367,7 @@ export default function Workspace() {
     a.download = `aidrelay-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setToast("Backup downloaded. Keep it private — it contains redacted reports, not raw chats.");
+    setToast("Backup downloaded. Keep it private: it contains redacted reports, not raw chats.");
   }
 
   async function importBackup(file: File | undefined) {
@@ -388,7 +388,7 @@ export default function Workspace() {
     setStage(imported.reports.length ? "results" : "input");
     setNote(null);
     setNow(new Date());
-    setToast(`Backup restored — ${imported.reports.length} report(s).`);
+    setToast(`Backup restored: ${imported.reports.length} report(s).`);
   }
 
   function resetWorkspace() {
@@ -510,7 +510,7 @@ export default function Workspace() {
                   <Upload className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <input ref={backupRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { void importBackup(e.target.files?.[0]); e.target.value = ""; }} />
-                <button type="button" onClick={resetWorkspace} title="Clear workspace" aria-label="Clear workspace" className="btn-icon hover:border-clay hover:text-clay">
+                <button type="button" onClick={resetWorkspace} title="Clear workspace" aria-label="Clear workspace" className="btn-icon hover:border-clay hover:text-[#a83a1c]">
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -522,7 +522,7 @@ export default function Workspace() {
               <div className="mb-5 flex items-start gap-2 border-l-2 border-amber bg-[#f6ecd9] px-4 py-3 text-xs leading-relaxed text-[#65470f]">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  <strong className="font-bold">Rules fallback.</strong> {note.replace(/\.$/, "")}. Redaction still runs first, and the queue below is usable — retry the same chat when AI extraction is available.
+                  <strong className="font-bold">Rules fallback.</strong> {note.replace(/\.$/, "")}. Redaction still runs first, and the queue below is usable. Retry the same chat when AI extraction is available.
                 </span>
               </div>
             )}
@@ -653,7 +653,7 @@ export default function Workspace() {
         </div>
       )}
 
-      {exportOpen && <ExportModal cases={sorted} meta={ws.meta} now={now} onClose={() => setExportOpen(false)} onCopied={() => setToast("Summary copied — paste it into your WhatsApp group.")} />}
+      {exportOpen && <ExportModal cases={sorted} meta={ws.meta} now={now} onClose={() => setExportOpen(false)} onCopied={() => setToast("Summary copied. Paste it into your WhatsApp group.")} />}
       {manualOpen && <ManualReportModal onClose={() => setManualOpen(false)} onAdd={addManualReport} />}
 
       {toast && (
@@ -702,7 +702,7 @@ function InputStage({
             id="wa-chat"
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
-            placeholder={"[31/12/26, 07.12] Warga: Mohon bantu, nenek saya sakit dan butuh obat. Kami di Kelapa Dua…\n\nPaste the messy version — forwards, greetings, duplicates and all."}
+            placeholder={"[31/12/26, 07.12] Warga: Mohon bantu, nenek saya sakit dan butuh obat. Kami di Kelapa Dua…\n\nPaste the messy version: forwards, greetings, duplicates and all."}
             className="scroll-thin field mt-5 h-64 resize-y p-4 text-base leading-relaxed sm:h-72"
           />
 
@@ -877,8 +877,8 @@ function RedactStage({
           <ul className="mt-4 space-y-3.5 text-xs leading-relaxed text-muted">
             <li className="flex gap-2.5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Automatic:</strong> phone numbers, email addresses, 16-digit NIK/KK, house/block numbers, sender names and sender mentions.</span></li>
             <li className="flex gap-2.5"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber" aria-hidden="true" /><span><strong className="font-semibold text-ink">Not automatic:</strong> names of neighbours, street names, medical details, plate numbers. Mask them manually if needed.</span></li>
-            <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Keep:</strong> neighbourhood, district and landmark names — volunteers need them to route aid. House numbers are masked.</span></li>
-            <li className="flex gap-2.5"><Info className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" /><span><strong className="font-semibold text-ink">Health:</strong> needs stay as categories (medical, medicine, etc.) — not diagnoses.</span></li>
+            <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest" aria-hidden="true" /><span><strong className="font-semibold text-ink">Keep:</strong> neighbourhood, district and landmark names; volunteers need them to route aid. House numbers are masked.</span></li>
+            <li className="flex gap-2.5"><Info className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" /><span><strong className="font-semibold text-ink">Health:</strong> needs stay as categories (medical, medicine, etc.), not diagnoses.</span></li>
           </ul>
           <div className="mt-5 border-t border-ink/20 pt-3 text-[11px] leading-relaxed text-muted">
             <strong className="font-semibold text-ink">Fallback:</strong> if no AI provider is configured, the built-in rules engine extracts the cases in your browser so the demo never dead-ends.
@@ -892,7 +892,7 @@ function RedactStage({
 function StatsRow({ cases, metaFor }: { cases: ClusterCase[]; metaFor: (id: string) => CaseMeta }) {
   const open = cases.filter((c) => metaFor(c.id).status !== "done");
   const stats = [
-    { label: "Open critical", value: open.filter((c) => c.priority.band === "P1").length, hint: "P1 cases still open", accent: "text-clay" },
+    { label: "Open critical", value: open.filter((c) => c.priority.band === "P1").length, hint: "P1 cases still open", accent: "text-[#a83a1c]" },
     { label: "Open cases", value: open.length, hint: `${cases.length} total`, accent: "text-ink" },
     { label: "Duplicates merged", value: cases.reduce((s, c) => s + (c.mergedCount - 1), 0), hint: "repeat reports folded in", accent: "text-ink" },
     { label: "Marked done", value: cases.length - open.length, hint: "closed by volunteers", accent: "text-forest" },
@@ -935,8 +935,8 @@ function CaseCard({ c, meta, now, selected, onSelect }: { c: ClusterCase; meta: 
       </div>
       <p className="mt-2 line-clamp-2 text-[13px] leading-snug font-semibold text-ink">{c.summary}</p>
       <div className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-muted">
-        <MapPin className={`mt-px h-3.5 w-3.5 shrink-0 ${c.locationNormalized ? "text-forest" : "text-clay"}`} aria-hidden="true" />
-        <span className="line-clamp-1">{c.locationNormalized ? locationLabel(c.locationNormalized) : "Location unconfirmed — needs a pin"}</span>
+        <MapPin className={`mt-px h-3.5 w-3.5 shrink-0 ${c.locationNormalized ? "text-forest" : "text-[#a83a1c]"}`} aria-hidden="true" />
+        <span className="line-clamp-1">{c.locationNormalized ? locationLabel(c.locationNormalized) : "Location unconfirmed: needs a pin"}</span>
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-semibold tracking-[0.04em] text-muted uppercase">
         <span>{c.needs.slice(0, 3).map((n) => NEED_LABELS[n]).join(" · ")}{c.needs.length > 3 ? ` +${c.needs.length - 3}` : ""}</span>
@@ -1001,12 +1001,12 @@ function DetailPanel({
             {c.locationConfidence >= 0.7 ? (
               <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-forest"><CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Location matched</span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-clay"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Confirm location</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#a83a1c]"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Confirm location</span>
             )}
           </div>
           <h4 className="mt-2 font-display text-[22px] leading-[1.08] font-bold tracking-[-0.02em] text-ink">{c.summary}</h4>
         </div>
-        <button type="button" onClick={onDelete} title="Delete this case" aria-label="Delete this case" className="btn-icon h-9 w-9 shrink-0 hover:border-clay hover:text-clay">
+        <button type="button" onClick={onDelete} title="Delete this case" aria-label="Delete this case" className="btn-icon h-9 w-9 shrink-0 hover:border-clay hover:text-[#a83a1c]">
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
@@ -1111,7 +1111,7 @@ function DetailPanel({
             value={c.locationNormalized}
             onSelect={(loc) => {
               if (!loc) {
-                onPatch({ locationNormalized: null, locationText: "", locationConfidence: 0, needsClarification: true, clarificationReason: "No confirmed location — set the pin manually." });
+                onPatch({ locationNormalized: null, locationText: "", locationConfidence: 0, needsClarification: true, clarificationReason: "No confirmed location. Set the pin manually." });
                 return;
               }
               onPatch({
@@ -1258,7 +1258,7 @@ function LocationPicker({ label, value, onSelect }: { label: string; value: Loca
                 setQuery("");
                 setOptions([]);
               }}
-              className="text-[10px] font-semibold text-muted underline underline-offset-2 hover:text-clay"
+              className="text-[10px] font-semibold text-muted underline underline-offset-2 hover:text-[#a83a1c]"
             >
               Clear
             </button>
@@ -1406,7 +1406,7 @@ function ManualReportModal({ onClose, onAdd }: { onClose: () => void; onAdd: (r:
       locationConfidence: loc ? 1 : 0,
       confidence: 1,
       needsClarification: !loc,
-      clarificationReason: loc ? undefined : "No confirmed location — set the pin manually.",
+      clarificationReason: loc ? undefined : "No confirmed location. Set the pin manually.",
       userEdited: true,
       extractionSource: "manual",
     });

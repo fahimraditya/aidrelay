@@ -17,7 +17,7 @@ import Workspace from "@/components/Workspace";
 const GITHUB_URL = "https://github.com/fahimraditya/aidrelay";
 
 const STATEMENT =
-  "A busy chat hides the cases that matter. AidRelay turns noise into a ranked queue — so volunteers know who is in danger, who is nearby, and what is already on the way.";
+  "A busy chat hides the cases that matter. AidRelay turns noise into a ranked queue, so volunteers know who is in danger, who is nearby, and what is already on the way.";
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -83,7 +83,7 @@ function SiteHeader() {
             target="_blank"
             rel="noreferrer"
             aria-label="AidRelay source on GitHub"
-            className="btn btn-outline px-3 text-xs"
+            className="btn btn-outline hidden px-3 text-xs sm:inline-flex"
           >
             <GitHubIcon className="h-4 w-4" />
             <span className="hidden lg:inline">Source</span>
@@ -118,7 +118,7 @@ const INBOX = [
 ];
 
 const QUEUE = [
-  { band: "P1", colour: "bg-clay", title: "Six people trapped on a roof — infant with them", meta: "Evacuation · 2 reports merged" },
+  { band: "P1", colour: "bg-clay", title: "Six people trapped on a roof, infant with them", meta: "Evacuation · 2 reports merged" },
   { band: "P1", colour: "bg-clay", title: "Pregnant resident, 9 months, contractions", meta: "Medical · immediate" },
   { band: "P2", colour: "bg-amber", title: "Clean water & medicine for an elderly resident", meta: "Kelapa Dua · 3 needs" },
 ];
@@ -143,7 +143,7 @@ function DispatchSheet() {
                 <div key={m.time} data-sheet-row className={`border-l-2 pl-3 ${m.dup ? "border-clay" : "border-line-strong"}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="num font-display text-[10px] font-bold text-forest">{m.time}</span>
-                    {m.dup && <span className="text-[9px] font-bold tracking-[0.12em] text-clay uppercase">dup</span>}
+                    {m.dup && <span className="text-[9px] font-bold tracking-[0.12em] text-[#a83a1c] uppercase">dup</span>}
                   </div>
                   <p className="mt-0.5 text-[12px] leading-[1.5] text-ink">
                     <Tokenized text={m.text} />
@@ -173,7 +173,7 @@ function DispatchSheet() {
             </div>
             <div data-sheet-stamp className="mt-4 flex items-center justify-between gap-2 border-t border-line-strong pt-3 text-[10px] font-bold tracking-[0.1em] uppercase">
               <span className="text-forest">4 duplicates merged</span>
-              <span className="text-clay">6 P1 flagged</span>
+              <span className="text-[#a83a1c]">6 P1 flagged</span>
             </div>
           </div>
         </div>
@@ -210,7 +210,7 @@ function Hero() {
             </span>
             <span className="block overflow-hidden pb-[0.04em]">
               <span data-hero-line className="block text-forest">
-                triage queue<span className="text-clay">.</span>
+                triage queue<span className="text-[#a83a1c]">.</span>
               </span>
             </span>
           </h1>
@@ -218,7 +218,7 @@ function Hero() {
           <p data-hero-meta className="mt-6 max-w-[54ch] text-[16px] leading-[1.65] text-muted sm:text-[17px]">
             Flood reports arrive as forwards, prayers, and repeated pleas. AidRelay turns the WhatsApp group your{" "}
             <strong className="font-semibold text-ink">neighbourhood volunteers</strong> already use into a redacted,
-            deduplicated list of who needs help first — and where.
+            deduplicated list of who needs help first, and where.
           </p>
 
           <div data-hero-meta className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -249,7 +249,7 @@ function Hero() {
 
 function EvidenceStrip() {
   const stats = [
-    { value: "2,601", label: "disaster events in Indonesia, 1 Jan–8 Dec 2026 — floods dominate", source: "BNPB via Kompas, 8 Dec 2026" },
+    { value: "2,601", label: "disaster events in Indonesia, 1 Jan to 8 Dec 2026: floods dominate", source: "BNPB via Kompas, 8 Dec 2026" },
     { value: "171M", label: "students worldwide had schooling disrupted by climate hazards in 2025", source: "UNICEF, 10 Sep 2026" },
     { value: "Jan 2027", label: "predicted peak of the rainy season; Tangerang flooded and closed schools in Jan 2026", source: "BMKG; Pemkot Tangerang" },
   ];
@@ -278,7 +278,7 @@ function StatementBand() {
       <div className="mx-auto max-w-[1320px] px-5 py-20 sm:px-8 sm:py-28">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-paper/20 pb-4">
           <p className="font-display text-[11px] font-bold tracking-[0.18em] text-[#f2b38a] uppercase">02 / The gap</p>
-          <p className="font-display text-[10px] font-semibold tracking-[0.14em] text-paper/45 uppercase">
+          <p className="font-display text-[10px] font-semibold tracking-[0.14em] text-paper/65 uppercase">
             Not another flood map · Not a chatbot
           </p>
         </div>
@@ -294,7 +294,7 @@ function StatementBand() {
             AidRelay sits between the noise and the volunteers: messages become cases, duplicates fold together, and a
             person decides what happens next.
           </p>
-          <p className="num shrink-0 font-display text-[11px] font-bold tracking-[0.16em] text-paper/45 uppercase">
+          <p className="num shrink-0 font-display text-[11px] font-bold tracking-[0.16em] text-paper/65 uppercase">
             01 inbox → 01 queue
           </p>
         </div>
@@ -318,7 +318,7 @@ function HowItWorks() {
     {
       n: "03",
       title: "Get a ranked queue, not a transcript",
-      body: "An LLM — or the built-in rules fallback — pulls out the need, place, vulnerable groups and urgency. Duplicate reports fold into one case, with the score shown in the open.",
+      body: "An LLM (or the built-in rules fallback) pulls out the need, place, vulnerable groups and urgency. Duplicate reports fold into one case, with the score shown in the open.",
     },
     {
       n: "04",
@@ -386,7 +386,7 @@ function WorkspaceSection() {
               Try it with a flood chat.
             </h2>
             <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted">
-              Pick a sample group chat — <strong className="font-semibold text-ink">Indonesian, English or Spanish</strong> — to
+              Pick a sample group chat (<strong className="font-semibold text-ink">Indonesian, English or Spanish</strong>) to
               watch a synthetic flood conversation become a prioritized aid queue. No login; the workspace stays in this browser.
             </p>
           </div>
@@ -426,8 +426,8 @@ function PrivacySection() {
   const limits = [
     "Automatic redaction does not catch every name, street, plate number or medical detail. The review step exists for a reason.",
     "Map pins are approximate neighbourhood centroids or geocoded places, not house locations. Confirm before sending anyone.",
-    "Place search uses bundled region packs offline and OpenStreetMap when online; a missing place never blocks triage — drop a pin instead.",
-    "Without an LLM key configured, the rules fallback runs — useful for demos, less flexible on unusual wording.",
+    "Place search uses bundled region packs offline and OpenStreetMap when online; a missing place never blocks triage; drop a pin instead.",
+    "Without an LLM key configured, the rules fallback runs, useful for demos, less flexible on unusual wording.",
     "AidRelay is not an emergency service. For life-threatening emergencies, contact local emergency services or call 112 directly.",
   ];
   return (
@@ -439,7 +439,7 @@ function PrivacySection() {
             Raw chats never leave the browser.
           </h2>
           <p className="mt-5 max-w-md text-[15px] leading-relaxed text-paper/70">
-            In a flood, a leaked NIK or an exposed safe house is a real harm. Privacy is not a policy page here — it is
+            In a flood, a leaked NIK or an exposed safe house is a real harm. Privacy is not a policy page here: it is
             the first step of the pipeline.
           </p>
           <div className="mt-8 border border-[#f2b38a]/40 p-5">
@@ -449,7 +449,7 @@ function PrivacySection() {
             <ol className="mt-4 space-y-3 text-[13px] leading-relaxed text-paper/75">
               {limits.map((limit, i) => (
                 <li key={limit} className="flex gap-3">
-                  <span className="num shrink-0 font-display text-[11px] font-bold text-paper/40">0{i + 1}</span>
+                  <span className="num shrink-0 font-display text-[11px] font-bold text-paper/60">0{i + 1}</span>
                   <span>{limit}</span>
                 </li>
               ))}
@@ -460,7 +460,7 @@ function PrivacySection() {
         <div data-reveal className="border-t border-paper/25">
           {promises.map((p, i) => (
             <div key={p.title} className="grid gap-3 border-b border-paper/20 py-6 sm:grid-cols-[36px_24px_minmax(0,1fr)] sm:gap-4 sm:py-7">
-              <span className="num font-display text-[11px] font-bold text-paper/40">0{i + 1}</span>
+              <span className="num font-display text-[11px] font-bold text-paper/60">0{i + 1}</span>
               <p.icon className="h-5 w-5 text-[#f2b38a]" aria-hidden="true" />
               <div>
                 <h3 className="font-display text-xl leading-tight font-bold tracking-[-0.02em] text-paper">{p.title}</h3>
@@ -510,7 +510,7 @@ function EvaluationSection() {
         <div data-reveal>
           <p className="kicker">06 / Evaluation</p>
           <h2 className="mt-4 max-w-lg font-display text-[clamp(2.3rem,4.2vw,3.7rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-ink">
-            Measured on a synthetic dev set — not a victory lap.
+            Measured on a synthetic dev set. Not a victory lap.
           </h2>
           <p className="mt-5 max-w-lg text-[14px] leading-[1.7] text-muted">
             We hand-labeled {e.dataset.labeled} of {e.dataset.messages} synthetic WhatsApp messages across{" "}
@@ -523,7 +523,7 @@ function EvaluationSection() {
             <strong className="font-bold">Read this carefully.</strong> The rules and labels were refined together, so
             these scores show development-set fit, not generalization to unseen chats. The LLM path changes the
             extractor; this table is not a claim about its accuracy. Real-flood use needs a held-out set and volunteer
-            review — which is exactly why every case stays editable.
+            review, which is exactly why every case stays editable.
           </div>
           <p className="num mt-5 text-[11px] leading-relaxed font-semibold tracking-[0.08em] text-muted uppercase">
             {e.dataset.labeled} labeled · {e.dataset.trueReports} true reports · {e.clusters.total} cases ·{" "}
@@ -566,7 +566,7 @@ function EvaluationSection() {
               covers parser, redaction, gazetteer, scoring, dedupe and schema.
             </p>
             <p className="mt-3 text-[11px] leading-relaxed text-[#65470f]">
-              A rule-based fallback scoring well on its own dev set is expected — judge the pipeline, not just the table.
+              A rule-based fallback scoring well on its own dev set is expected. Judge the pipeline, not just the table.
             </p>
           </div>
         </div>
@@ -583,11 +583,11 @@ function Footer() {
           <Logo light />
           <p className="mt-4 text-[12px] leading-relaxed text-paper/60">
             From WhatsApp chaos to a prioritized aid map. Built solo for Cosmo Hacks 2026 (Middle/High School division).
-            Not an emergency dispatch service — in a life-threatening emergency, call 112 or your local BPBD.
+            Not an emergency dispatch service. In a life-threatening emergency, call 112 or your local BPBD.
           </p>
         </div>
         <div>
-          <p className="font-display text-[10px] font-bold tracking-[0.16em] text-paper/40 uppercase">Project</p>
+          <p className="font-display text-[10px] font-bold tracking-[0.16em] text-paper/60 uppercase">Project</p>
           <div className="mt-3 space-y-2 text-[13px] font-medium">
             <a href="#workspace" className="block text-paper/85 transition-colors hover:text-[#f2b38a]">Triage workspace</a>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-paper/85 transition-colors hover:text-[#f2b38a]">
@@ -597,7 +597,7 @@ function Footer() {
           </div>
         </div>
         <div>
-          <p className="font-display text-[10px] font-bold tracking-[0.16em] text-paper/40 uppercase">Evidence cited</p>
+          <p className="font-display text-[10px] font-bold tracking-[0.16em] text-paper/60 uppercase">Evidence cited</p>
           <p className="mt-3 text-[12px] leading-relaxed text-paper/55">
             BNPB via Kompas (8 Dec 2026) · BMKG seasonal outlook · UNICEF (10 Sep 2026) · Pemkot Tangerang (Jan 2026).
             See README for links.
@@ -605,7 +605,7 @@ function Footer() {
         </div>
       </div>
       <div className="border-t border-paper/10">
-        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-2 px-5 py-4 font-display text-[10px] font-semibold tracking-[0.12em] text-paper/40 uppercase sm:px-8">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-2 px-5 py-4 font-display text-[10px] font-semibold tracking-[0.12em] text-paper/60 uppercase sm:px-8">
           <span>AidRelay · Cosmo Hacks 2026</span>
           <span>Redact first · Human confirms</span>
         </div>
